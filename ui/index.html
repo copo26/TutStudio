@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TutStudio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="fatalBar" class="fatal-bar" hidden></div>
+
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <rect x="3.5" y="4" width="17" height="16" rx="3"></rect>
+          <path d="M7.5 9h6M7.5 12.5h9M7.5 16h4"></path>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <b>TutStudio</b>
+        <span data-i18n="app.sub">教程文档编辑器</span>
+      </div>
+    </div>
+
+    <div class="title-slot">
+      <input id="docTitleInput" class="doc-title" type="text" data-i18n-ph="app.title.placeholder" placeholder="未命名教程" spellcheck="false">
+      <span id="dirtyDot" class="dirty-dot" hidden></span>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn ghost" id="btnNew" data-i18n="btn.new" data-i18n-title="btn.new.tip">新建</button>
+      <button class="btn ghost" id="btnOpen" data-i18n="btn.open" data-i18n-title="btn.open.tip">打开</button>
+      <button class="btn ghost" id="btnSaveAs" data-i18n="btn.saveAs" data-i18n-title="btn.saveAs.tip">另存为</button>
+      <button class="btn ghost" id="btnSave" data-i18n-title="btn.save.tip">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"></path><path d="M8.5 4v5h6V4M8.5 20v-6h7v6"></path></svg>
+        <span data-i18n="btn.save">保存</span>
+      </button>
+      <button class="btn accent" id="btnExport" data-i18n-title="btn.export.tip">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 4v10M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 17v2.5h14V17"></path></svg>
+        <span data-i18n="btn.export">导出 HTML</span>
+      </button>
+      <div class="divider"></div>
+      <button class="btn ghost tab on" id="btnModeEdit" data-i18n="btn.edit">编辑</button>
+      <button class="btn ghost tab" id="btnModePreview" data-i18n="btn.preview">预览</button>
+      <button class="btn ghost lang" id="btnLang" data-i18n-title="btn.lang.tip">EN</button>
+    </div>
+  </header>
+
+  <div class="body" id="body">
+
+    <aside class="sidebar" id="sidebar">
+      <div class="side-head">
+        <span data-i18n="side.title">内容大纲</span>
+        <span class="pill" id="nodeCount">0</span>
+      </div>
+      <div class="side-tools">
+        <button class="btn small solid" id="btnAddStep" data-i18n="side.addStep">＋ 添加步骤</button>
+        <button class="btn small" id="btnAddSection" data-i18n="side.addSection" data-i18n-title="side.addSection.tip">＋ 分节</button>
+      </div>
+      <div class="node-list" id="nodeList"></div>
+      <div class="side-foot">
+        <span id="statText"></span>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="toolbar" id="toolbar">
+        <button class="tb" data-cmd="bold" data-i18n-title="tb.bold"><b>B</b></button>
+        <button class="tb" data-cmd="italic" data-i18n-title="tb.italic"><i>I</i></button>
+        <button class="tb" data-cmd="underline" data-i18n-title="tb.underline"><u>U</u></button>
+        <button class="tb" data-cmd="strikeThrough" data-i18n-title="tb.strike"><s>S</s></button>
+        <span class="tb-sep"></span>
+        <button class="tb" data-block="H2" data-i18n-title="tb.h2">H2</button>
+        <button class="tb" data-block="H3" data-i18n-title="tb.h3">H3</button>
+        <button class="tb" data-block="P" data-i18n-title="tb.p">P</button>
+        <span class="tb-sep"></span>
+        <button class="tb" data-cmd="insertUnorderedList" data-i18n-title="tb.ul">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="7" r="1.1" fill="currentColor"></circle><circle cx="6" cy="12" r="1.1" fill="currentColor"></circle><circle cx="6" cy="17" r="1.1" fill="currentColor"></circle><path d="M10 7h9M10 12h9M10 17h9"></path></svg>
+        </button>
+        <button class="tb" data-cmd="insertOrderedList" data-i18n-title="tb.ol">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 5h2v4M4.5 9h3M5.5 14.5h1.6v3.5M4.7 18h3M10 7h9M10 12h9M10 17h9"></path></svg>
+        </button>
+        <button class="tb" data-block="BLOCKQUOTE" data-i18n-title="tb.quote">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6v12"></path><path d="M10 8h8M10 12h8M10 16h5"></path></svg>
+        </button>
+        <button class="tb" id="btnCodeBlock" data-i18n-title="tb.code">&lt;/&gt;</button>
+        <button class="tb" id="btnLink" data-i18n-title="tb.link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-1 1"></path><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l1-1"></path></svg>
+        </button>
+        <button class="tb" id="btnImage" data-i18n-title="tb.image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="13" rx="2.5"></rect><circle cx="9" cy="10" r="1.4"></circle><path d="M5 16.5l4-4 3.5 3.5 2.5-2.5 4 4"></path></svg>
+        </button>
+        <button class="tb" id="btnHr" data-i18n-title="tb.hr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12h14"></path><path d="M8 7h8M8 17h8" opacity=".45"></path></svg>
+        </button>
+        <span class="tb-sep"></span>
+        <button class="tb" data-cmd="removeFormat" data-i18n-title="tb.clear">Tx</button>
+        <button class="tb" data-cmd="undo" data-i18n-title="tb.undo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 8L5 11l3 3"></path><path d="M5 11h9a5 5 0 0 1 0 10H10"></path></svg>
+        </button>
+        <button class="tb" data-cmd="redo" data-i18n-title="tb.redo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M16 8l3 3-3 3"></path><path d="M19 11h-9a5 5 0 0 0 0 10H14"></path></svg>
+        </button>
+        <div class="tb-spacer"></div>
+        <span class="tb-hint" data-i18n="tb.hint">选中文字后使用工具</span>
+      </div>
+
+      <div class="canvas-scroll" id="canvasScroll">
+        <div class="canvas" id="canvas">
+          <div class="node-head">
+            <span class="step-badge" id="stepBadge">01</span>
+            <input id="nodeTitle" class="node-title" type="text" data-i18n-ph="canvas.title.ph" placeholder="这一步做什么？" spellcheck="false">
+          </div>
+
+          <div id="richBody" class="rich" contenteditable="true" spellcheck="false"
+               data-i18n-ph="canvas.body.ph"></div>
+
+          <div id="sectionHint" class="section-hint" data-i18n="canvas.sectionHint" hidden></div>
+        </div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-art">
+            <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="22" y="18" width="76" height="84" rx="10" stroke-opacity=".35"></rect>
+              <path d="M38 44h44M38 56h30M38 68h44M38 80h22" stroke-opacity=".6"></path>
+            </svg>
+          </div>
+          <h3 data-i18n="canvas.empty.title">从一个步骤开始</h3>
+          <p data-i18n="canvas.empty.desc">左边点「添加步骤」写下第一步。</p>
+          <button class="btn solid" id="btnEmptyAdd" data-i18n="canvas.empty.btn">添加第一个步骤</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="inspector" id="inspector">
+      <section class="insp-block">
+        <h4 data-i18n="insp.doc">文档信息</h4>
+        <label class="field"><span data-i18n="insp.title">教程标题</span>
+          <input id="fTitle" type="text" data-i18n-ph="insp.title.ph" placeholder="例如：用 Arduino 点亮第一颗 LED"></label>
+        <label class="field"><span data-i18n="insp.subtitle">一句话简介</span>
+          <input id="fSubtitle" type="text" data-i18n-ph="insp.subtitle.ph" placeholder="这份教程能学到什么"></label>
+        <div class="row2">
+          <label class="field"><span data-i18n="insp.author">作者</span>
+            <input id="fAuthor" type="text" data-i18n-ph="insp.author.ph" placeholder="你的名字"></label>
+          <label class="field"><span data-i18n="insp.version">版本</span>
+            <input id="fVersion" type="text" placeholder="1.0"></label>
+        </div>
+        <label class="field"><span data-i18n="insp.date">日期</span>
+          <input id="fDate" type="text" placeholder="2026-11-15"></label>
+        <div class="field">
+          <span data-i18n="insp.cover">封面图</span>
+          <div class="cover-row">
+            <div class="cover-preview" id="coverPreview"></div>
+            <div class="cover-btns">
+              <button class="btn tiny" id="btnCover" data-i18n="insp.cover.choose">选择图片</button>
+              <button class="btn tiny ghost" id="btnCoverClear" data-i18n="insp.cover.remove">移除</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="insp-block">
+        <h4 data-i18n="insp.block">当前内容块</h4>
+        <div class="seg" id="segType">
+          <button data-type="step" class="on" data-i18n="insp.typeStep">步骤</button>
+          <button data-type="section" data-i18n="insp.typeSection">分节标题</button>
+        </div>
+
+        <div class="field">
+          <span data-i18n="insp.callout">提示框</span>
+          <select id="fTipKind">
+            <option value="" data-i18n="insp.calloutNone">不需要</option>
+            <option value="tip" data-i18n="insp.calloutTip">提示</option>
+            <option value="note" data-i18n="insp.calloutNote">说明</option>
+            <option value="warn" data-i18n="insp.calloutWarn">注意</option>
+          </select>
+        </div>
+        <label class="field"><span data-i18n="insp.calloutText">提示内容</span>
+          <textarea id="fTipText" rows="3" data-i18n-ph="insp.calloutText.ph" placeholder="给读者的一句提醒。"></textarea></label>
+
+        <div class="mini-actions">
+          <button class="btn tiny" id="btnMoveUp" data-i18n="insp.up">上移</button>
+          <button class="btn tiny" id="btnMoveDown" data-i18n="insp.down">下移</button>
+          <button class="btn tiny" id="btnDuplicate" data-i18n="insp.dup">复制</button>
+          <button class="btn tiny danger" id="btnDeleteNode" data-i18n="insp.del">删除</button>
+        </div>
+      </section>
+
+      <section class="insp-block hint-block">
+        <h4 data-i18n="insp.keys">快捷键</h4>
+        <ul class="keys">
+          <li><kbd>Ctrl</kbd>+<kbd>S</kbd> <span data-i18n="insp.k.save">保存项目</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>E</kbd> <span data-i18n="insp.k.export">导出 HTML</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>B</kbd> <span data-i18n="insp.k.bold">加粗选中文字</span></li>
+          <li><kbd>Ctrl</kbd>+<kbd>V</kbd> <span data-i18n="insp.k.paste">可直接粘贴截图</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="statusbar">
+    <span class="path" id="filePath"></span>
+    <span class="spacer"></span>
+    <span id="saveState"></span>
+  </footer>
+</div>
+
+<div class="preview-layer" id="previewLayer" hidden>
+  <div class="preview-bar">
+    <span data-i18n="preview.title">预览（与导出的 HTML 完全一致）</span>
+    <div class="preview-actions">
+      <button class="btn small" id="btnPreviewRefresh" data-i18n="preview.refresh">刷新</button>
+      <button class="btn small solid" id="btnPreviewClose" data-i18n="preview.close">回到编辑</button>
+    </div>
+  </div>
+  <iframe id="previewFrame" sandbox="allow-same-origin"></iframe>
+</div>
+
+<input type="file" id="imgPicker" accept="image/*" multiple hidden>
+<input type="file" id="coverPicker" accept="image/*" hidden>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="modal-mask" id="modalMask" hidden>
+  <div class="modal" id="modalBox">
+    <h3 id="modalTitle"></h3>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
