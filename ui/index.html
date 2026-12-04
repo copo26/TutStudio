@@ -1,17 +1,27 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- 由 app.js 动态改写，用于任务栏标题 -->
 <title>TutStudio</title>
+
+<!--
+  KaTeX 样式：编辑器内渲染公式需要。
+  这条 link 只在编辑器里生效；导出的 HTML 会把这段 CSS 与字体一起内联进去，
+  所以导出文件依然是单文件、离线可用。
+-->
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
+<!-- 致命错误提示条（脚本异常时由 app.js 显示） -->
 <div id="fatalBar" class="fatal-bar" hidden></div>
 
 <div class="app" id="app">
 
+  <!-- ══════════════════════════ 顶栏 ══════════════════════════ -->
   <header class="topbar">
     <div class="brand">
       <div class="logo" aria-hidden="true">
@@ -27,7 +37,8 @@
     </div>
 
     <div class="title-slot">
-      <input id="docTitleInput" class="doc-title" type="text" data-i18n-ph="app.title.placeholder" placeholder="未命名教程" spellcheck="false">
+      <input id="docTitleInput" class="doc-title" type="text"
+             data-i18n-ph="app.title.placeholder" placeholder="未命名教程" spellcheck="false">
       <span id="dirtyDot" class="dirty-dot" hidden></span>
     </div>
 
@@ -36,74 +47,147 @@
       <button class="btn ghost" id="btnOpen" data-i18n="btn.open" data-i18n-title="btn.open.tip">打开</button>
       <button class="btn ghost" id="btnSaveAs" data-i18n="btn.saveAs" data-i18n-title="btn.saveAs.tip">另存为</button>
       <button class="btn ghost" id="btnSave" data-i18n-title="btn.save.tip">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"></path><path d="M8.5 4v5h6V4M8.5 20v-6h7v6"></path></svg>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M5 4h11l3 3v13H5z"></path><path d="M8.5 4v5h6V4M8.5 20v-6h7v6"></path>
+        </svg>
         <span data-i18n="btn.save">保存</span>
       </button>
       <button class="btn accent" id="btnExport" data-i18n-title="btn.export.tip">
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 4v10M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 17v2.5h14V17"></path></svg>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+          <path d="M12 4v10M8.5 10.5L12 14l3.5-3.5"></path><path d="M5 17v2.5h14V17"></path>
+        </svg>
         <span data-i18n="btn.export">导出 HTML</span>
       </button>
       <div class="divider"></div>
       <button class="btn ghost tab on" id="btnModeEdit" data-i18n="btn.edit">编辑</button>
       <button class="btn ghost tab" id="btnModePreview" data-i18n="btn.preview">预览</button>
-      <button class="btn ghost lang" id="btnLang" data-i18n-title="btn.lang.tip">EN</button>
+      <!-- 设置：语言、主题都收在这里 -->
+      <button class="btn icon-btn" id="btnSettings" data-i18n-title="btn.settings.tip" title="设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="3.2"></circle>
+          <path d="M19.4 14a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V20a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9 18.4a1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.6 1.6 0 0 0 4.72 14a1.6 1.6 0 0 0-1.47-.97H3a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 4.6 8.06 1.6 1.6 0 0 0 4.28 6.3l-.06-.06A2 2 0 1 1 7.05 3.4l.06.06A1.6 1.6 0 0 0 8.88 3.8 1.6 1.6 0 0 0 9.85 2.33V2a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 14.82 3.6a1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.6 1.6 0 0 0 19.1 7.9c.06.35.34.62.7.7H20a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.47.97z"></path>
+        </svg>
+      </button>
     </div>
   </header>
 
+  <!-- ═══════════════════════════ 主体 ═══════════════════════════ -->
   <div class="body" id="body">
 
+    <!-- ─────────── 左：内容大纲 ─────────── -->
     <aside class="sidebar" id="sidebar">
       <div class="side-head">
         <span data-i18n="side.title">内容大纲</span>
         <span class="pill" id="nodeCount">0</span>
       </div>
+
+      <!-- 四类内容块：部分（一级）/ 大纲（二级）/ 步骤 / 小结 -->
       <div class="side-tools">
-        <button class="btn small solid" id="btnAddStep" data-i18n="side.addStep">＋ 添加步骤</button>
-        <button class="btn small" id="btnAddSection" data-i18n="side.addSection" data-i18n-title="side.addSection.tip">＋ 分节</button>
+        <button class="btn small solid" id="btnAddStep" data-i18n="side.addStep">＋ 步骤</button>
+        <button class="btn small" id="btnAddSection" data-i18n="side.addSection"
+                data-i18n-title="side.addSection.tip">＋ 大纲</button>
+        <button class="btn small" id="btnAddPart" data-i18n="side.addPart"
+                data-i18n-title="side.addPart.tip">＋ 部分</button>
+        <button class="btn small" id="btnAddSummary" data-i18n="side.addSummary"
+                data-i18n-title="side.addSummary.tip">＋ 小结</button>
       </div>
-      <div class="node-list" id="nodeList"></div>
+
+      <div class="node-list" id="nodeList" data-i18n-data-empty="side.empty"></div>
+
       <div class="side-foot">
         <span id="statText"></span>
       </div>
     </aside>
 
+    <!-- ─────────── 中：编辑舞台 ─────────── -->
     <main class="stage" id="stage">
       <div class="toolbar" id="toolbar">
+        <!-- 行内格式 -->
         <button class="tb" data-cmd="bold" data-i18n-title="tb.bold"><b>B</b></button>
         <button class="tb" data-cmd="italic" data-i18n-title="tb.italic"><i>I</i></button>
         <button class="tb" data-cmd="underline" data-i18n-title="tb.underline"><u>U</u></button>
         <button class="tb" data-cmd="strikeThrough" data-i18n-title="tb.strike"><s>S</s></button>
         <span class="tb-sep"></span>
+
+        <!-- 块级格式 -->
         <button class="tb" data-block="H2" data-i18n-title="tb.h2">H2</button>
         <button class="tb" data-block="H3" data-i18n-title="tb.h3">H3</button>
         <button class="tb" data-block="P" data-i18n-title="tb.p">P</button>
         <span class="tb-sep"></span>
+
+        <!-- 列表与引用 -->
         <button class="tb" data-cmd="insertUnorderedList" data-i18n-title="tb.ul">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="6" cy="7" r="1.1" fill="currentColor"></circle><circle cx="6" cy="12" r="1.1" fill="currentColor"></circle><circle cx="6" cy="17" r="1.1" fill="currentColor"></circle><path d="M10 7h9M10 12h9M10 17h9"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <circle cx="6" cy="7" r="1.1" fill="currentColor"></circle>
+            <circle cx="6" cy="12" r="1.1" fill="currentColor"></circle>
+            <circle cx="6" cy="17" r="1.1" fill="currentColor"></circle>
+            <path d="M10 7h9M10 12h9M10 17h9"></path>
+          </svg>
         </button>
         <button class="tb" data-cmd="insertOrderedList" data-i18n-title="tb.ol">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 5h2v4M4.5 9h3M5.5 14.5h1.6v3.5M4.7 18h3M10 7h9M10 12h9M10 17h9"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M5 5h2v4M4.5 9h3M5.5 14.5h1.6v3.5M4.7 18h3M10 7h9M10 12h9M10 17h9"></path>
+          </svg>
         </button>
         <button class="tb" data-block="BLOCKQUOTE" data-i18n-title="tb.quote">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6v12"></path><path d="M10 8h8M10 12h8M10 16h5"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M6 6v12M10 8h8M10 12h8M10 16h5"></path>
+          </svg>
         </button>
         <button class="tb" id="btnCodeBlock" data-i18n-title="tb.code">&lt;/&gt;</button>
+        <span class="tb-sep"></span>
+
+        <!-- 插入类：链接 / 图片 / 表格 / 公式 / 图表 / 分割线 -->
         <button class="tb" id="btnLink" data-i18n-title="tb.link">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-1 1"></path><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l1-1"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l2-2a3.5 3.5 0 0 0-5-5l-1 1"></path>
+            <path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-2 2a3.5 3.5 0 0 0 5 5l1-1"></path>
+          </svg>
         </button>
         <button class="tb" id="btnImage" data-i18n-title="tb.image">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="13" rx="2.5"></rect><circle cx="9" cy="10" r="1.4"></circle><path d="M5 16.5l4-4 3.5 3.5 2.5-2.5 4 4"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <rect x="4" y="5.5" width="16" height="13" rx="2.5"></rect>
+            <circle cx="9" cy="10" r="1.4"></circle>
+            <path d="M5 16.5l4-4 3.5 3.5 2.5-2.5 4 4"></path>
+          </svg>
+        </button>
+        <button class="tb" id="btnTable" data-i18n-title="tb.table">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <rect x="3.5" y="5" width="17" height="14" rx="2"></rect>
+            <path d="M3.5 9.5h17M3.5 14h17M9.5 5v14M15 5v14"></path>
+          </svg>
+        </button>
+        <button class="tb" id="btnMath" data-i18n-title="tb.math">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M6.5 6.5h5.2L8.6 17.5h3.4"></path>
+            <path d="M14.5 9.2l4 5.6M18.5 9.2l-4 5.6"></path>
+          </svg>
+        </button>
+        <button class="tb" id="btnChart" data-i18n-title="tb.chart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M4 19.5h16"></path>
+            <rect x="6" y="12" width="3" height="7"></rect>
+            <rect x="11" y="8" width="3" height="11"></rect>
+            <rect x="16" y="14" width="3" height="5"></rect>
+          </svg>
         </button>
         <button class="tb" id="btnHr" data-i18n-title="tb.hr">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 12h14"></path><path d="M8 7h8M8 17h8" opacity=".45"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M5 12h14"></path><path d="M8 7h8M8 17h8" opacity=".45"></path>
+          </svg>
         </button>
         <span class="tb-sep"></span>
+
         <button class="tb" data-cmd="removeFormat" data-i18n-title="tb.clear">Tx</button>
         <button class="tb" data-cmd="undo" data-i18n-title="tb.undo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 8L5 11l3 3"></path><path d="M5 11h9a5 5 0 0 1 0 10H10"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M8 8L5 11l3 3"></path><path d="M5 11h9a5 5 0 0 1 0 10H10"></path>
+          </svg>
         </button>
         <button class="tb" data-cmd="redo" data-i18n-title="tb.redo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M16 8l3 3-3 3"></path><path d="M19 11h-9a5 5 0 0 0 0 10H14"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M16 8l3 3-3 3"></path><path d="M19 11h-9a5 5 0 0 0 0 10H14"></path>
+          </svg>
         </button>
         <div class="tb-spacer"></div>
         <span class="tb-hint" data-i18n="tb.hint">选中文字后使用工具</span>
@@ -113,12 +197,15 @@
         <div class="canvas" id="canvas">
           <div class="node-head">
             <span class="step-badge" id="stepBadge">01</span>
-            <input id="nodeTitle" class="node-title" type="text" data-i18n-ph="canvas.title.ph" placeholder="这一步做什么？" spellcheck="false">
+            <input id="nodeTitle" class="node-title" type="text"
+                   data-i18n-ph="canvas.title.ph" placeholder="这一步做什么？" spellcheck="false">
           </div>
 
+          <!-- 富文本正文：步骤 / 小结 共用 -->
           <div id="richBody" class="rich" contenteditable="true" spellcheck="false"
                data-i18n-ph="canvas.body.ph"></div>
 
+          <!-- 部分 / 大纲 只有标题，这里给一句说明 -->
           <div id="sectionHint" class="section-hint" data-i18n="canvas.sectionHint" hidden></div>
         </div>
 
@@ -136,6 +223,7 @@
       </div>
     </main>
 
+    <!-- ─────────── 右：属性检查器 ─────────── -->
     <aside class="inspector" id="inspector">
       <section class="insp-block">
         <h4 data-i18n="insp.doc">文档信息</h4>
@@ -150,7 +238,7 @@
             <input id="fVersion" type="text" placeholder="1.0"></label>
         </div>
         <label class="field"><span data-i18n="insp.date">日期</span>
-          <input id="fDate" type="text" placeholder="2026-11-15"></label>
+          <input id="fDate" type="text" placeholder="2026-12-04"></label>
         <div class="field">
           <span data-i18n="insp.cover">封面图</span>
           <div class="cover-row">
@@ -165,9 +253,13 @@
 
       <section class="insp-block">
         <h4 data-i18n="insp.block">当前内容块</h4>
+
+        <!-- 四种块类型切换 -->
         <div class="seg" id="segType">
           <button data-type="step" class="on" data-i18n="insp.typeStep">步骤</button>
-          <button data-type="section" data-i18n="insp.typeSection">分节标题</button>
+          <button data-type="section" data-i18n="insp.typeSection">大纲</button>
+          <button data-type="part" data-i18n="insp.typePart">部分</button>
+          <button data-type="summary" data-i18n="insp.typeSummary">小结</button>
         </div>
 
         <div class="field">
@@ -180,7 +272,8 @@
           </select>
         </div>
         <label class="field"><span data-i18n="insp.calloutText">提示内容</span>
-          <textarea id="fTipText" rows="3" data-i18n-ph="insp.calloutText.ph" placeholder="给读者的一句提醒。"></textarea></label>
+          <textarea id="fTipText" rows="3" data-i18n-ph="insp.calloutText.ph"
+                    placeholder="给读者的一句提醒。"></textarea></label>
 
         <div class="mini-actions">
           <button class="btn tiny" id="btnMoveUp" data-i18n="insp.up">上移</button>
@@ -202,6 +295,7 @@
     </aside>
   </div>
 
+  <!-- ═══════════════════════════ 状态栏 ═══════════════════════════ -->
   <footer class="statusbar">
     <span class="path" id="filePath"></span>
     <span class="spacer"></span>
@@ -209,6 +303,7 @@
   </footer>
 </div>
 
+<!-- ══════════════════════════ 预览层 ══════════════════════════ -->
 <div class="preview-layer" id="previewLayer" hidden>
   <div class="preview-bar">
     <span data-i18n="preview.title">预览（与导出的 HTML 完全一致）</span>
@@ -220,11 +315,69 @@
   <iframe id="previewFrame" sandbox="allow-same-origin"></iframe>
 </div>
 
+<!-- ══════════════════════════ 设置面板 ══════════════════════════ -->
+<div class="setting-mask" id="settingMask" hidden>
+  <div class="setting-panel" role="dialog" aria-modal="true">
+    <div class="setting-head">
+      <h3 data-i18n="setting.title">设置</h3>
+      <button class="setting-close" id="btnSettingClose" aria-label="close">×</button>
+    </div>
+    <div class="setting-body">
+
+      <!-- 语言 -->
+      <div class="setting-group">
+        <h4 data-i18n="setting.lang.title">界面语言</h4>
+        <p class="desc" data-i18n="setting.lang.desc">切换界面文字，并决定导出 HTML 用哪种语言。</p>
+        <div class="lang-cards" id="langCards">
+          <button class="lang-card" data-lang="zh">
+            <span class="flag">中</span>
+            <span class="nm">简体中文</span>
+          </button>
+          <button class="lang-card" data-lang="en">
+            <span class="flag">EN</span>
+            <span class="nm">English</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主题 -->
+      <div class="setting-group">
+        <h4 data-i18n="setting.theme.title">外观主题</h4>
+        <p class="desc" data-i18n="setting.theme.desc">只影响编辑器本身，不影响导出的 HTML。</p>
+        <div class="theme-cards" id="themeCards">
+          <button class="theme-card" data-theme-value="light">
+            <span class="swatch"><i class="s-side"></i><i class="s-main"></i></span>
+            <span class="cap" data-i18n="setting.theme.light">浅色</span>
+          </button>
+          <button class="theme-card" data-theme-value="dark">
+            <span class="swatch"><i class="s-side"></i><i class="s-main"></i></span>
+            <span class="cap" data-i18n="setting.theme.dark">深色</span>
+          </button>
+          <button class="theme-card" data-theme-value="auto">
+            <span class="swatch"><i class="s-side"></i><i class="s-main"></i></span>
+            <span class="cap" data-i18n="setting.theme.auto">跟随系统</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 说明：设置存哪 -->
+      <div class="setting-group">
+        <p class="desc" style="margin:0" data-i18n="setting.note">
+          设置会自动保存，下次打开继续沿用。导出相关的选项在「导出 HTML」对话框里。
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 隐藏的文件选择器 -->
 <input type="file" id="imgPicker" accept="image/*" multiple hidden>
 <input type="file" id="coverPicker" accept="image/*" hidden>
+<input type="file" id="bgPicker" accept="image/*" hidden>
 
 <div class="toasts" id="toasts"></div>
 
+<!-- 通用模态：确认框、输入框、公式 / 表格 / 图表 / 导出选项都在这里动态构建 -->
 <div class="modal-mask" id="modalMask" hidden>
   <div class="modal" id="modalBox">
     <h3 id="modalTitle"></h3>
@@ -233,7 +386,9 @@
   </div>
 </div>
 
+<script src="vendor/katex/katex.min.js"></script>
 <script src="i18n.js"></script>
+<script src="chart.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

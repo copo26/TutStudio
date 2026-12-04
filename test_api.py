@@ -1,5 +1,9 @@
 ﻿# -*- coding: utf-8 -*-
-"""后端接口自测：保存项目、读回、预览、自动草稿。不涉及 GUI 对话框。"""
+"""后端接口自测：保存 / 读回 / 预览 / 草稿 / 导出选项 / 清洗。
+
+不涉及 GUI 文件对话框，所以可以直接跑：
+    python test_api.py
+"""
 
 import json
 import os
@@ -11,39 +15,77 @@ sys.path.insert(0, HERE)
 import main  # noqa: E402
 import render  # noqa: E402
 
-sample = os.path.join(HERE, "..", "dist", "示例教程.tutproj")
-with open(sample, "r", encoding="utf-8") as fp:
-    doc = json.load(fp)
+# 测试用的草稿不要写到真实的应用数据目录，免得覆盖用户的草稿
+TMP_DIR = tempfile.mkdtemp(prefix="tutstudio_")
+main.DRAFT_FILE = main.Path(os.path.join(TMP_DIR, "draft.json"))
+main.DATA_DIR = TMP_DIR
+
+SAMPLE = os.path.join(HERE, "examples", "sample-zh.tutproj")
+OLD_SAMPLE = os.path.join(HERE, "..", "dist", "示例教程.tutproj")
+
+if os.path.exists(SAMPLE):
+    with open(SAMPLE, "r", encoding="utf-8") as fp:
+        doc = json.load(fp)
+else:  # 还没生成示例时用一个最小文档顶上
+    doc = {
+        "v": 2,
+        "title": "测试教程",
+        "nodes": [{"id": "a", "type": "step", "title": "第一步", "html": "<p>内容</p>"}],
+    }
+
 payload = json.dumps(doc, ensure_ascii=False)
-
 api = main.Api()
+api.current_path = os.path.join(TMP_DIR, "测试项目.tutproj")
 
-tmp_dir = tempfile.mkdtemp(prefix="tutstudio_")
-tmp_file = os.path.join(tmp_dir, "测试项目.tutproj")
-api.current_path = tmp_file
-
+# ---------------------------------------------------------------- 项目读写
 res = api.save_project(payload, False)
 print("save_project:", res)
 assert res.get("ok"), "保存失败"
-assert os.path.getsize(tmp_file) > 0
+assert os.path.getsize(api.current_path) > 0
 
-with open(tmp_file, "r", encoding="utf-8") as fp:
+with open(api.current_path, "r", encoding="utf-8") as fp:
     back = json.load(fp)
 print("readback nodes:", len(back["nodes"]), "title:", back["title"])
 assert len(back["nodes"]) == len(doc["nodes"])
 assert back["nodes"][0]["title"] == doc["nodes"][0]["title"]
 
+# ---------------------------------------------------------------- 预览
 html = api.build_preview(payload)
-print("preview html bytes:", len(html))
+print("preview bytes:", len(html))
 assert html.startswith("<!DOCTYPE html>")
 assert "<script>" not in html, "预览不应包含脚本"
 
+# 预览也要认导出选项（背景 / 水印 / 层级）
+html2 = api.build_preview(
+    payload,
+    "en",
+    json.dumps({
+        "watermark": False,
+        "toc": False,
+        "partLevel": "show",
+        "sectionLevel": "hide",
+        "bg": {"type": "color", "color": "#123456"},
+    }),
+)
+assert "background-color:#123456" in html2
+assert "Made with" not in html2
+assert 'class="wrap no-toc"' in html2
+print("preview with options: ok")
+
+# ---------------------------------------------------------------- 自动草稿
 ok = api.autosave(payload)
-draft = json.load(open(str(main.DRAFT_FILE), "r", encoding="utf-8"))
+with open(str(main.DRAFT_FILE), "r", encoding="utf-8") as fp:
+    draft = json.load(fp)
 print("autosave:", ok, "draft keys:", list(draft.keys()))
 assert ok and draft["doc"]["title"] == doc["title"]
 
-# 清洗逻辑
+# ---------------------------------------------------------------- 设置持久化
+assert api.set_settings(json.dumps({"theme": "dark", "export": {"watermark": False}})) is True
+saved = json.load(open(str(main.CONFIG_FILE), "r", encoding="utf-8"))
+assert saved["settings"]["theme"] == "dark"
+print("settings persisted:", saved["settings"])
+
+# ---------------------------------------------------------------- 清洗
 dirty = '<p onclick="alert(1)">x</p><script>alert(2)</script><a href="javascript:alert(3)">a</a>'
 clean = render.sanitize_rich(dirty)
 print("sanitize:", clean)
@@ -51,11 +93,77 @@ assert "script" not in clean.lower()
 assert "onclick" not in clean.lower()
 assert "javascript:" not in clean.lower()
 
-# 保存后 dirty 状态
+# contenteditable 不该出现在导出正文里
+assert "contenteditable" not in render.sanitize_rich('<p contenteditable="false">x</p>')
+
+# ---------------------------------------------------------------- 层级自动识别
+def count(html_text, needle):
+    return html_text.count(needle)
+
+
+one_part = {
+    "v": 2, "title": "T",
+    "nodes": [
+        {"id": "p", "type": "part", "title": "唯一部分", "html": ""},
+        {"id": "s", "type": "section", "title": "唯一大纲", "html": ""},
+        {"id": "a", "type": "step", "title": "步骤一", "html": "<p>x</p>"},
+    ],
+}
+auto = render.build_html(one_part, lang="zh")
+assert count(auto, '<section class="lvl-part"') == 0, "只有一个部分时应隐藏"
+assert count(auto, '<section class="lvl-sec"') == 0, "只有一个大纲时应隐藏"
+
+two_parts = {
+    "v": 2, "title": "T",
+    "nodes": [
+        {"id": "p1", "type": "part", "title": "部分一", "html": ""},
+        {"id": "s1", "type": "section", "title": "大纲一", "html": ""},
+        {"id": "a", "type": "step", "title": "步骤一", "html": ""},
+        {"id": "p2", "type": "part", "title": "部分二", "html": ""},
+        {"id": "s2", "type": "section", "title": "大纲二", "html": ""},
+        {"id": "b", "type": "step", "title": "步骤二", "html": ""},
+    ],
+}
+two = render.build_html(two_parts, lang="zh")
+assert count(two, '<section class="lvl-part"') == 2
+assert count(two, '<section class="lvl-sec"') == 2
+
+forced = render.build_html(
+    one_part, lang="zh",
+    options={"partLevel": "show", "sectionLevel": "show"},
+)
+assert count(forced, '<section class="lvl-part"') == 1
+forced_hide = render.build_html(two_parts, lang="zh", options={"partLevel": "hide"})
+assert count(forced_hide, '<section class="lvl-part"') == 0
+print("level detection: ok")
+
+# ---------------------------------------------------------------- 小结 / 水印 / 公式
+assert '<aside class="lvl-sum"' in render.build_html(
+    {"v": 2, "nodes": [{"id": "x", "type": "summary", "title": "小结", "html": "<p>收尾</p>"}]}
+)
+no_wm = render.build_html(doc, options={"watermark": False})
+assert "TutStudio 制作" not in no_wm and "Made with" not in no_wm
+
+with_math = render.build_html(
+    {"v": 2, "nodes": [{"id": "m", "type": "step", "html":
+                       '<div class="math-block" data-tex="x">'
+                       '<span class="katex"><span class="katex-html">x</span></span></div>'}]}
+)
+assert "@font-face" in with_math and "data:font/woff2;base64," in with_math
+plain = render.build_html({"v": 2, "nodes": [{"id": "s", "type": "step", "html": "<p>无公式</p>"}]})
+assert "@font-face" not in plain, "没有公式时不该注入 KaTeX 字体"
+print("summary / watermark / katex: ok")
+
+# ---------------------------------------------------------------- 老版本文件兼容
+if os.path.exists(OLD_SAMPLE):
+    old = json.load(open(OLD_SAMPLE, "r", encoding="utf-8"))
+    render.build_html(old)  # v1 只有 section / step，不应报错
+    print("legacy v1 project: ok")
+
+# ---------------------------------------------------------------- dirty 状态
 api.set_dirty(True)
-print("dirty flag:", api.dirty)
+print("dirty:", api.dirty)
 api.save_project(payload, False)
-print("after save dirty:", api.dirty)
 assert api.dirty is False
 
 print("\nALL PASS")

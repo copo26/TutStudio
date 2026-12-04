@@ -99,6 +99,10 @@ class Api:
         self.last_dir = self.config.get("last_dir") or str(Path.home() / "Documents")
         lang = self.config.get("lang")
         self.lang = lang if lang in ("zh", "en") else "zh"
+        # 界面设置（主题、导出选项）整块存在 config.json 的 settings 里，
+        # 结构由前端定义，后端只负责原样保存，避免两边字段对不上。
+        settings = self.config.get("settings")
+        self.settings = settings if isinstance(settings, dict) else {}
 
     # ---------------------------------------------------------- 基础设施
 
@@ -149,7 +153,8 @@ class Api:
             },
             "draft": draft,
             "lang": self.lang,
-            "version": "1.0.0",
+            "settings": self.settings,
+            "version": "1.1.0",
         }
 
     def set_title(self, title, lang="zh"):
@@ -174,6 +179,26 @@ class Api:
         except Exception:
             self._log("save lang failed: " + traceback.format_exc())
         return self.lang
+
+    def set_settings(self, settings_json):
+        """保存界面设置（主题、导出选项等），结构由前端决定。
+
+        这里刻意不校验字段：新增设置项时只改前端，后端不用跟着改。
+        """
+        try:
+            data = json.loads(settings_json)
+        except Exception:
+            return False
+        if not isinstance(data, dict):
+            return False
+        self.settings = data
+        self.config["settings"] = data
+        try:
+            write_json(CONFIG_FILE, self.config)
+        except Exception:
+            self._log("save settings failed: " + traceback.format_exc())
+            return False
+        return True
 
     def set_dirty(self, flag):
         self.dirty = bool(flag)
@@ -251,13 +276,23 @@ class Api:
         self._remember(picked)
         return {"ok": True, "path": picked, "doc": doc}
 
-    def export_html(self, doc_json, lang="zh"):
+    def export_html(self, doc_json, lang="zh", options_json=""):
         import render
 
         try:
             doc = json.loads(doc_json)
         except Exception:
             return {"ok": False, "msg": msg("bad_doc", self.lang)}
+
+        # 导出选项（水印、目录、层级、背景）由前端传 JSON 字符串，
+        # 解析失败时 render 内部会退回默认值，不影响导出。
+        options = {}
+        if options_json:
+            try:
+                options = json.loads(options_json)
+            except Exception:
+                options = {}
+
         name = (doc.get("title") or msg("tutorial", self.lang)).strip() \
             or msg("tutorial", self.lang)
         name = "".join(c for c in name if c not in '\\/:*?"<>|')[:60]
@@ -275,21 +310,28 @@ class Api:
             picked += ".html"
         try:
             with open(picked, "w", encoding="utf-8") as fp:
-                fp.write(render.build_html(doc, lang=lang))
+                fp.write(render.build_html(doc, lang=lang, options=options))
         except Exception:
+            self._log("export failed: " + traceback.format_exc())
             return {"ok": False, "msg": msg("write_fail", self.lang)}
         self.dirty = False
         self._remember(picked)
         return {"ok": True, "path": picked}
 
-    def build_preview(self, doc_json, lang="zh"):
+    def build_preview(self, doc_json, lang="zh", options_json=""):
         import render
 
         try:
             doc = json.loads(doc_json)
         except Exception:
             return "<p>" + msg("preview_fail", self.lang) + "</p>"
-        return render.build_html(doc, preview=True, lang=lang)
+        options = {}
+        if options_json:
+            try:
+                options = json.loads(options_json)
+            except Exception:
+                options = {}
+        return render.build_html(doc, preview=True, lang=lang, options=options)
 
     def autosave(self, doc_json):
         try:
