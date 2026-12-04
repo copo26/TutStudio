@@ -114,38 +114,47 @@
   /* ════════════════════════ 3. 状态与数据模型 ════════════════════════ */
 
   /*
-   * 文档结构（v2）：
+   * 文档结构（v3）：
    *   { v, title, subtitle, author, version, date, cover, nodes:[node] }
-   * node: { id, type, title, html, images[], tip:{kind,text} }
-   * type 取值：
-   *   part     部分   —— 一级标题，只有标题，没有正文
-   *   section  大纲   —— 二级标题，只有标题，没有正文
+   * node: { id, type, title, html, images[], tip:{kind,text}, summary }
+   *
+   * type 从外到内只有三种：
+   *   outline  大纲   —— 最外层，只有标题
+   *   part     部分   —— 大纲里面的一层，只有标题
    *   step     步骤   —— 正文主体，带序号
-   *   summary  小结   —— 收束一段内容的说明块，有正文
+   *
+   * 小结不是独立类型：它就是 step 把 summary 置为 true。
+   * 所以"把步骤改成小结"只是一次属性切换（见检查器里的 seg 按钮）。
    */
-  var NODE_TYPES = ['part', 'section', 'step', 'summary'];
+  var NODE_TYPES = ['outline', 'part', 'step'];
 
   /* 类型 → 列表里的 class 后缀（样式见 styles.css 的 .node-item.*） */
-  var TYPE_CLASS = { part: 'part', section: 'sec', step: '', summary: 'summary' };
+  var TYPE_CLASS = { outline: 'outline', part: 'part', step: '' };
 
   /* 类型 → 标题输入框的占位文案 key */
   var TITLE_PH = {
+    outline: 'canvas.title.ph.outline',
     part: 'canvas.title.ph.part',
-    section: 'canvas.title.ph.section',
-    step: 'canvas.title.ph',
-    summary: 'canvas.title.ph.summary'
+    step: 'canvas.title.ph'
   };
 
   /* 类型 → 列表里"未命名"文案 key */
   var UNTITLED = {
+    outline: 'node.untitledOutline',
     part: 'node.untitledPart',
-    section: 'node.untitledSection',
-    step: 'node.untitled',
-    summary: 'node.untitledSummary'
+    step: 'node.untitled'
   };
 
-  /* 类型 → 列表副标题（没有正文的类型用固定说明） */
-  var SUB_TEXT = { part: 'node.partSub', section: 'node.sectionSub' };
+  /** 列表里显示的名字：没写标题时用类型的默认文案（小结单独一句） */
+  function displayTitle(n) {
+    var t = (n.title || '').trim();
+    if (t) return t;
+    if (n.summary) return TT.t('node.untitledSummary');
+    return TT.t(UNTITLED[n.type] || 'node.untitled');
+  }
+
+  /* 只有标题的层级 → 列表副标题的固定说明 */
+  var SUB_TEXT = { outline: 'node.outlineSub', part: 'node.partSub' };
 
   var state = {
     doc: null,        /* 当前文档 */
@@ -155,9 +164,9 @@
     mode: 'edit'      /* edit / preview */
   };
 
-  /** 该类型是否有正文（可编辑的富文本） */
+  /** 该类型是否有正文（只有步骤有，小结也是步骤） */
   function hasBody(type) {
-    return type === 'step' || type === 'summary';
+    return type === 'step';
   }
 
   /** 新建一个空节点 */
@@ -168,14 +177,15 @@
       title: '',
       html: '',
       images: [],
-      tip: { kind: '', text: '' }
+      tip: { kind: '', text: '' },
+      summary: false
     };
   }
 
   /** 全新文档 */
   function newDoc() {
     return {
-      v: 2,
+      v: 3,
       title: '', subtitle: '', author: '', version: '1.0',
       date: today(), cover: '',
       nodes: [blankNode('step')]
@@ -183,23 +193,30 @@
   }
 
   /**
-   * 把外部读进来的文档补齐成当前模型（老版本的 v:1 也走这里，
-   * 它只有 step / section 两种类型，直接兼容）。
+   * 把外部读进来的文档补齐成当前模型。
+   * 老版本也能打开：
+   *   v1 有 step / section
+   *   v2 有 part / section / step / summary
+   * 迁移规则：section → outline，summary → 小结步骤（step + summary:true）。
    */
   function normalize(raw) {
     var d = Object.assign(
-      { v: 2, title: '', subtitle: '', author: '', version: '', date: today(), cover: '', nodes: [] },
+      { v: 3, title: '', subtitle: '', author: '', version: '', date: today(), cover: '', nodes: [] },
       raw || {}
     );
     if (!Array.isArray(d.nodes)) d.nodes = [];
-    d.v = 2;
+    d.v = 3;
     d.nodes = d.nodes.map(function (n) {
       if (typeof n === 'string') n = { title: n, html: '' };
       var o = Object.assign(
-        { id: uid(), type: 'step', title: '', html: '', images: [], tip: { kind: '', text: '' } },
+        { id: uid(), type: 'step', title: '', html: '', images: [], tip: { kind: '', text: '' }, summary: false },
         n || {}
       );
+      if (o.type === 'section') o.type = 'outline';
+      if (o.type === 'summary') { o.type = 'step'; o.summary = true; }
       if (NODE_TYPES.indexOf(o.type) < 0) o.type = 'step';
+      /* 只有步骤能是小结 */
+      o.summary = !!o.summary && o.type === 'step';
       if (!o.id) o.id = uid();
       if (typeof o.html !== 'string') o.html = '';
       if (!Array.isArray(o.images)) o.images = [];
@@ -226,22 +243,26 @@
   }
 
   /**
-   * 给所有节点算编号，返回 { id: {label, n, cls} }。
-   * 部分用罗马数字、大纲与步骤各自独立计数（和导出的 HTML 口径一致）。
+   * 给所有节点算编号，返回 { id: {label, n} }。口径与导出的 HTML 一致：
+   *   大纲 I / II …（罗马数字）
+   *   部分 1.1 / 1.2 …（"大纲序号.大纲里的第几个"；没有大纲时退化为 01）
+   *   步骤 01 / 02 …（全篇连续）
+   *   小结 Σ（不占步骤号）
    */
   function numbering(doc) {
     var out = {};
-    var p = 0, s = 0, st = 0, sm = 0;
+    var oi = 0, pi = 0, pInOutline = 0, st = 0;
     (doc.nodes || []).forEach(function (n) {
-      if (n.type === 'part') {
-        p++;
-        out[n.id] = { label: roman(p), n: p };
-      } else if (n.type === 'section') {
-        s++;
-        out[n.id] = { label: '§' + s, n: s };
-      } else if (n.type === 'summary') {
-        sm++;
-        out[n.id] = { label: 'Σ', n: sm };
+      if (n.type === 'outline') {
+        oi++;
+        pInOutline = 0;
+        out[n.id] = { label: roman(oi), n: oi };
+      } else if (n.type === 'part') {
+        pi++;
+        pInOutline++;
+        out[n.id] = { label: oi ? (oi + '.' + pInOutline) : String(pi).padStart(2, '0'), n: pi };
+      } else if (n.summary) {
+        out[n.id] = { label: 'Σ', n: 0 };
       } else {
         st++;
         out[n.id] = { label: String(st).padStart(2, '0'), n: st };
@@ -263,8 +284,7 @@
     export: {
       watermark: true,       /* 是否显示 TutStudio 水印 */
       toc: true,             /* 是否生成侧边目录 */
-      partLevel: 'auto',     /* 'auto' | 'show' | 'hide' */
-      sectionLevel: 'auto',
+      level: 'auto',         /* 标题层：'auto' 只有一个时隐藏 / 'show' 始终显示 */
       bg: { type: 'none', color: '#eef2f6', image: '' }
     }
   };
@@ -276,10 +296,12 @@
     var e = Object.assign({}, settings.export, s.export || {});
     if (!e.bg || typeof e.bg !== 'object') e.bg = { type: 'none', color: '#eef2f6', image: '' };
     if (['none', 'color', 'image'].indexOf(e.bg.type) < 0) e.bg.type = 'none';
-    if (['auto', 'show', 'hide'].indexOf(e.partLevel) < 0) e.partLevel = 'auto';
-    if (['auto', 'show', 'hide'].indexOf(e.sectionLevel) < 0) e.sectionLevel = 'auto';
+    if (['auto', 'show'].indexOf(e.level) < 0) e.level = 'auto';
     e.watermark = !!e.watermark;
     e.toc = !!e.toc;
+    /* 旧配置里的三态字段不再使用，清掉免得一直跟着走 */
+    delete e.partLevel;
+    delete e.sectionLevel;
     s.export = e;
     return s;
   }
@@ -324,29 +346,76 @@
 
   var refreshListSoon = debounce(function () { renderList(); updateStats(); }, 220);
 
+  /*
+   * 折叠状态：{ 节点 id: true } 表示这个标题被收起来了。
+   * 只放在内存里——重开软件就全部展开，免得"看不见的内容"让人以为丢了。
+   */
+  var collapsed = {};
+
+  /** 层级深度：大纲 0 / 部分 1 / 步骤 2，用来做缩进与折叠判断 */
+  function depthOf(n) {
+    if (n.type === 'outline') return 0;
+    if (n.type === 'part') return 1;
+    return 2;
+  }
+
+  /** 第 i 个节点下面还有没有从属内容（没有就不画折叠箭头） */
+  function hasChildren(nodes, i) {
+    var d = depthOf(nodes[i]);
+    for (var j = i + 1; j < nodes.length; j++) {
+      var dj = depthOf(nodes[j]);
+      if (dj > d) return true;
+      if (dj <= d) return false;
+    }
+    return false;
+  }
+
   function renderList() {
     var list = $('#nodeList');
     if (!list) return;
     if (!state.doc) { list.innerHTML = ''; return; }
 
+    var nodes = state.doc.nodes;
     var num = numbering(state.doc);
     var html = [];
+    var hideDeeperThan = -1;   /* 正在被折叠隐藏的层级 */
 
-    state.doc.nodes.forEach(function (n) {
+    nodes.forEach(function (n, i) {
+      var depth = depthOf(n);
+
+      /* 被上层折叠掉的内容直接跳过 */
+      if (hideDeeperThan >= 0) {
+        if (depth > hideDeeperThan) return;
+        hideDeeperThan = -1;
+      }
+
       var info = num[n.id] || { label: '' };
-      var cls = 'node-item' + (TYPE_CLASS[n.type] ? ' ' + TYPE_CLASS[n.type] : '');
+      var kids = hasChildren(nodes, i);
+      var folded = !!(kids && collapsed[n.id]);
+      if (folded) hideDeeperThan = depth;
+
+      var cls = 'node-item d' + depth;
+      if (TYPE_CLASS[n.type]) cls += ' ' + TYPE_CLASS[n.type];
+      if (n.summary) cls += ' summary';
       if (n.id === state.selected) cls += ' on';
 
-      var label = (n.title || '').trim() || TT.t(UNTITLED[n.type] || 'node.untitled');
+      var label = displayTitle(n);
 
-      /* 副标题：有正文的显示正文开头，没有正文的显示类型说明 */
+      /* 副标题：有正文的显示正文开头，标题层显示类型说明 */
       var sub;
       if (SUB_TEXT[n.type]) sub = TT.t(SUB_TEXT[n.type]);
       else sub = textOf(n.html).slice(0, 28) || TT.t('node.noBody');
 
+      /* 折叠箭头：只有带从属内容的标题层才有 */
+      var foldBtn = kids
+        ? '<button class="node-fold' + (folded ? ' folded' : '') + '" data-fold="' + n.id + '" title="' +
+            esc(TT.t(folded ? 'node.unfold.tip' : 'node.fold.tip')) + '">' + (folded ? '▸' : '▾') + '</button>'
+        : '<span class="node-fold-ph"></span>';
+
       html.push(
         '<div class="' + cls + '" data-id="' + n.id + '" draggable="true">' +
           '<span class="node-handle">⠿</span>' +
+          foldBtn +
           '<span class="node-num">' + esc(info.label) + '</span>' +
           '<div class="node-text">' +
             '<div class="node-label">' + esc(label) + '</div>' +
@@ -361,12 +430,33 @@
     updateStats();
   }
 
-  /** 左下角统计：步骤数与字数 */
+  /** 折叠 / 展开一个标题层 */
+  function toggleFold(id) {
+    if (collapsed[id]) delete collapsed[id];
+    else collapsed[id] = true;
+    renderList();
+  }
+
+  /** 一键全折叠 / 全展开（看按钮当前是哪种语气） */
+  function toggleFoldAll() {
+    var anyOpen = false;
+    state.doc.nodes.forEach(function (n, i) {
+      if (depthOf(n) < 2 && hasChildren(state.doc.nodes, i) && !collapsed[n.id]) anyOpen = true;
+    });
+    collapsed = {};
+    if (!anyOpen) return renderList();
+    state.doc.nodes.forEach(function (n, i) {
+      if (depthOf(n) < 2 && hasChildren(state.doc.nodes, i)) collapsed[n.id] = true;
+    });
+    renderList();
+  }
+
+  /** 左下角统计：步骤数与字数（小结不计入步骤数） */
   function updateStats() {
     if (!state.doc) return;
     var steps = 0, words = 0;
     state.doc.nodes.forEach(function (n) {
-      if (n.type === 'step') steps++;
+      if (n.type === 'step' && !n.summary) steps++;
       words += textOf(n.html).replace(/\s/g, '').length + (n.title || '').trim().length;
     });
     var cnt = $('#nodeCount');
@@ -385,7 +475,7 @@
     if (hasBody(n.type)) n.html = $('#richBody').innerHTML;
   }
 
-  /** 左上角的序号徽标：部分=罗马数字，大纲=§n，小结=Σ，步骤=01 */
+  /** 左上角的序号徽标：大纲=罗马数字，部分=1.1，小结=Σ，步骤=01 */
   function updateBadge() {
     var n = currentNode(), badge = $('#stepBadge');
     if (!badge) return;
@@ -393,9 +483,9 @@
     badge.hidden = false;
     var info = numbering(state.doc)[n.id] || { label: '' };
     badge.className = 'step-badge';
-    if (n.type === 'part') badge.classList.add('part-badge');
-    else if (n.type === 'section') badge.classList.add('sec-badge');
-    else if (n.type === 'summary') badge.classList.add('sum-badge');
+    if (n.type === 'outline') badge.classList.add('outline-badge');
+    else if (n.type === 'part') badge.classList.add('part-badge');
+    else if (n.summary) badge.classList.add('sum-badge');
     badge.textContent = info.label;
   }
 
@@ -452,6 +542,9 @@
   function renderInspector() {
     var d = state.doc;
     if (!d) return;
+    /* 顶栏标题与右侧表单都跟着文档走（打开文件、恢复草稿后也要刷新） */
+    var top = $('#docTitleInput');
+    if (top && top.value !== (d.title || '')) top.value = d.title || '';
     $('#fTitle').value = d.title || '';
     $('#fSubtitle').value = d.subtitle || '';
     $('#fAuthor').value = d.author || '';
@@ -468,8 +561,10 @@
       });
     if (!n) return;
 
+    /* 检查器里的类型按钮：小结是步骤的一种，所以按 step+summary 高亮 */
+    var kind = (n.type === 'step' && n.summary) ? 'summary' : n.type;
     $$('#segType button').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.type === n.type);
+      b.classList.toggle('on', b.dataset.type === kind);
     });
     $('#fTipKind').value = (n.tip && n.tip.kind) || '';
     $('#fTipText').value = (n.tip && n.tip.text) || '';
@@ -601,6 +696,16 @@
 
   /* ════════════════════════ 9. 内容块增删改 ════════════════════════ */
 
+  /** 把某个位置上面的标题层全部展开，保证这个位置看得见 */
+  function expandFor(idx) {
+    var nodes = state.doc.nodes;
+    for (var i = idx - 1; i >= 0; i--) {
+      var d = depthOf(nodes[i]);
+      if (d < 2) delete collapsed[nodes[i].id];
+      if (d === 0) break;
+    }
+  }
+
   function addNode(type) {
     syncEditorToDoc();
     var node = blankNode(type);
@@ -609,6 +714,7 @@
     else state.doc.nodes.splice(idx + 1, 0, node);
     state.selected = node.id;
     markDirty();
+    expandFor(nodeIndex(node.id));
     loadNodeIntoEditor();
     renderList();
     renderInspector();
@@ -625,7 +731,7 @@
     var idx = nodeIndex(id);
     if (idx < 0) return;
     var n = state.doc.nodes[idx];
-    var label = (n.title || '').trim() || TT.t('dlg.del.name.' + n.type);
+    var label = displayTitle(n);
     showModal({
       title: TT.t('dlg.del.title'),
       html: TT.t('dlg.del.body', { name: esc(label) }),
@@ -1183,9 +1289,9 @@
     p.click();
   }
 
-  /** 三态层级选择器的选项 */
-  function levelOptions(sel) {
-    return ['auto', 'show', 'hide'].map(function (v) {
+  /** 三态层级选择器已经合并成一个：只有"自动"和"始终显示" */
+  function levelSelect(sel) {
+    return ['auto', 'show'].map(function (v) {
       return '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' +
         esc(TT.t('export.level.' + v)) + '</option>';
     }).join('');
@@ -1225,15 +1331,10 @@
         '<input type="hidden" id="exBgImgData" value="' + esc(bg.image || '') + '">',
       '</div>',
 
-      /* 层级显示 */
+      /* 标题层：一个选项搞定两级 */
       '<div class="form-row">',
         '<label>' + esc(TT.t('export.level')) + '</label>',
-        '<div class="form-2col">',
-          '<div><label style="font-size:11px">' + esc(TT.t('export.level.part')) + '</label>' +
-            '<select id="exPartLevel">' + levelOptions(op.partLevel) + '</select></div>',
-          '<div><label style="font-size:11px">' + esc(TT.t('export.level.section')) + '</label>' +
-            '<select id="exSectionLevel">' + levelOptions(op.sectionLevel) + '</select></div>',
-        '</div>',
+        '<select id="exLevel">' + levelSelect(op.level) + '</select>',
         '<div class="form-hint">' + esc(TT.t('export.level.desc')) + '</div>',
       '</div>',
 
@@ -1307,8 +1408,7 @@
       settings.export = {
         watermark: $('#exWatermark').checked,
         toc: $('#exToc').checked,
-        partLevel: $('#exPartLevel').value,
-        sectionLevel: $('#exSectionLevel').value,
+        level: $('#exLevel').value,
         bg: { type: type, color: color, image: img }
       };
       saveSettingsSoon();
@@ -1482,9 +1582,11 @@
       updateStatus();
     });
 
-    /* ── 大纲列表：点击、删除、拖拽排序 ── */
+    /* ── 大纲列表：点击、删除、折叠、拖拽排序 ── */
     var list = $('#nodeList');
     list.addEventListener('click', function (e) {
+      var fold = e.target.closest('[data-fold]');
+      if (fold) { e.stopPropagation(); toggleFold(fold.getAttribute('data-fold')); return; }
       var del = e.target.closest('[data-del]');
       if (del) { e.stopPropagation(); deleteNode(del.getAttribute('data-del')); return; }
       var item = e.target.closest('.node-item');
@@ -1536,12 +1638,12 @@
       updateBadge();
     });
 
-    /* ── 添加四类内容块 ── */
+    /* ── 添加内容块：步骤 / 部分 / 大纲（小结由步骤切换而来） ── */
     $('#btnAddStep').onclick = function () { addNode('step'); };
-    $('#btnAddSection').onclick = function () { addNode('section'); };
     $('#btnAddPart').onclick = function () { addNode('part'); };
-    $('#btnAddSummary').onclick = function () { addNode('summary'); };
+    $('#btnAddOutline').onclick = function () { addNode('outline'); };
     $('#btnEmptyAdd').onclick = function () { addNode('step'); };
+    $('#btnFoldAll').onclick = toggleFoldAll;
 
     /* ── 编辑区标题 ── */
     $('#nodeTitle').addEventListener('input', function () {
@@ -1705,13 +1807,15 @@
       markDirty();
     };
 
-    /* ── 检查器：内容块类型与提示框 ── */
+    /* ── 检查器：内容块类型（小结 = 步骤 + summary 标记） ── */
     $$('#segType button').forEach(function (b) {
       b.onclick = function () {
         var n = currentNode();
         if (!n) return;
         syncEditorToDoc();
-        n.type = b.dataset.type;
+        var t = b.dataset.type;
+        if (t === 'summary') { n.type = 'step'; n.summary = true; }
+        else { n.type = t; n.summary = false; }
         markDirty();
         loadNodeIntoEditor();
         renderList();

@@ -62,8 +62,7 @@ html2 = api.build_preview(
     json.dumps({
         "watermark": False,
         "toc": False,
-        "partLevel": "show",
-        "sectionLevel": "hide",
+        "level": "show",
         "bg": {"type": "color", "color": "#123456"},
     }),
 )
@@ -102,42 +101,49 @@ def count(html_text, needle):
 
 
 one_part = {
-    "v": 2, "title": "T",
+    "v": 3, "title": "T",
     "nodes": [
+        {"id": "o", "type": "outline", "title": "唯一大纲", "html": ""},
         {"id": "p", "type": "part", "title": "唯一部分", "html": ""},
-        {"id": "s", "type": "section", "title": "唯一大纲", "html": ""},
         {"id": "a", "type": "step", "title": "步骤一", "html": "<p>x</p>"},
     ],
 }
 auto = render.build_html(one_part, lang="zh")
+assert count(auto, '<section class="lvl-outline"') == 0, "只有一个大纲时应隐藏"
 assert count(auto, '<section class="lvl-part"') == 0, "只有一个部分时应隐藏"
-assert count(auto, '<section class="lvl-sec"') == 0, "只有一个大纲时应隐藏"
 
-two_parts = {
-    "v": 2, "title": "T",
+two_levels = {
+    "v": 3, "title": "T",
     "nodes": [
+        {"id": "o1", "type": "outline", "title": "大纲一", "html": ""},
         {"id": "p1", "type": "part", "title": "部分一", "html": ""},
-        {"id": "s1", "type": "section", "title": "大纲一", "html": ""},
         {"id": "a", "type": "step", "title": "步骤一", "html": ""},
         {"id": "p2", "type": "part", "title": "部分二", "html": ""},
-        {"id": "s2", "type": "section", "title": "大纲二", "html": ""},
         {"id": "b", "type": "step", "title": "步骤二", "html": ""},
+        {"id": "o2", "type": "outline", "title": "大纲二", "html": ""},
+        {"id": "p3", "type": "part", "title": "部分三", "html": ""},
+        {"id": "c", "type": "step", "title": "步骤三", "html": ""},
     ],
 }
-two = render.build_html(two_parts, lang="zh")
-assert count(two, '<section class="lvl-part"') == 2
-assert count(two, '<section class="lvl-sec"') == 2
+two = render.build_html(two_levels, lang="zh")
+assert count(two, '<section class="lvl-outline"') == 2
+assert count(two, '<section class="lvl-part"') == 3
 
-forced = render.build_html(
-    one_part, lang="zh",
-    options={"partLevel": "show", "sectionLevel": "show"},
-)
+# 强制始终显示：只有一个也打印出来
+forced = render.build_html(one_part, lang="zh", options={"level": "show"})
+assert count(forced, '<section class="lvl-outline"') == 1
 assert count(forced, '<section class="lvl-part"') == 1
-forced_hide = render.build_html(two_parts, lang="zh", options={"partLevel": "hide"})
-assert count(forced_hide, '<section class="lvl-part"') == 0
+# 部分编号：有大纲时是 1.1，只有一个大纲被隐藏时退化为 01
+assert "1.1" in forced
+assert "01" in render.build_html(one_part, lang="zh")
 print("level detection: ok")
 
 # ---------------------------------------------------------------- 小结 / 水印 / 公式
+# 小结就是带 summary 的步骤
+assert '<aside class="lvl-sum"' in render.build_html(
+    {"v": 3, "nodes": [{"id": "x", "type": "step", "summary": True, "title": "小结", "html": "<p>收尾</p>"}]}
+)
+# 老工程里的 summary 类型也要认
 assert '<aside class="lvl-sum"' in render.build_html(
     {"v": 2, "nodes": [{"id": "x", "type": "summary", "title": "小结", "html": "<p>收尾</p>"}]}
 )

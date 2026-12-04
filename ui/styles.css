@@ -318,10 +318,19 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4b5966; b
   border-radius: 999px; padding: 1px 8px;
   font-size: 11px; font-weight: 700;
 }
-/* 四个添加按钮排成 2×2，中英文都不会挤 */
+/* 右上角的小箭头：一键折叠 / 展开所有标题层 */
+.fold-all {
+  width: 20px; height: 20px; margin-left: auto; margin-right: -2px;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted-2);
+  border-radius: 5px; cursor: pointer;
+}
+.fold-all svg { width: 14px; height: 14px; }
+.fold-all:hover { background: var(--panel-3); color: var(--ink); }
+/* 三个添加按钮排成一行：步骤 / 大纲 / 部分 */
 .side-tools {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   padding: 0 12px 10px;
 }
@@ -349,18 +358,35 @@ html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #4b5966; b
 .node-item.drop-top { box-shadow: 0 -2px 0 var(--brand); }
 .node-item.drop-bottom { box-shadow: 0 2px 0 var(--brand); }
 
-/* 「部分」是一级标题，视觉上更重、带左侧色条 */
-.node-item.part {
-  margin-top: 6px;
-  padding-left: 10px;
-  border-left: 3px solid var(--brand-line);
+/* 「大纲」是最外层，视觉上最重、带左侧色条 */
+.node-item.d0 {
+  margin-top: 8px;
+  padding-left: 6px;
+  border-left: 3px solid var(--brand);
   background: linear-gradient(90deg, var(--brand-soft), transparent 60%);
 }
-.node-item.part .node-label { font-size: 13px; font-weight: 800; letter-spacing: .2px; }
-/* 「大纲」稍微缩进，表明从属于部分 */
-.node-item.sec { padding-left: 14px; }
-/* 「小结」用斜体感与虚线，和正常步骤区分 */
+.node-item.d0 .node-label { font-size: 13px; font-weight: 800; letter-spacing: .2px; }
+/* 「部分」缩进一级，从属于大纲 */
+.node-item.d1 { padding-left: 15px; }
+.node-item.d1 .node-label { font-weight: 700; }
+/* 「步骤」再缩进一级 */
+.node-item.d2 { padding-left: 29px; }
+/* 「小结」用暖色字，和普通步骤区分（它本身还是步骤） */
 .node-item.summary .node-label { color: var(--warn); }
+.node-item.summary .node-num { background: var(--warn-soft); color: var(--warn); }
+
+/* 折叠箭头 */
+.node-fold {
+  flex: 0 0 auto; width: 15px; height: 22px;
+  display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 11px; line-height: 1; cursor: pointer; padding: 0;
+  border-radius: 4px;
+}
+.node-fold:hover { background: var(--panel-3); color: var(--ink); }
+.node-fold.folded { color: var(--brand); }
+/* 没有子项的条目占住同样的宽度，保持编号对齐 */
+.node-fold-ph { flex: 0 0 auto; width: 15px; }
 
 .node-handle {
   color: #c3ced9; cursor: grab;
@@ -377,10 +403,9 @@ html[data-theme="dark"] .node-handle { color: #4a5764; }
   font-variant-numeric: tabular-nums;
 }
 .node-item.on .node-num { background: var(--brand); color: var(--on-brand); }
-.node-item.sec .node-num { background: var(--warn-soft); color: var(--warn); }
-.node-item.sec.on .node-num { background: var(--warn); color: #fff; }
-.node-item.part .node-num { background: transparent; color: var(--brand); padding: 0 2px; }
-.node-item.part.on .node-num { background: transparent; color: var(--brand); }
+.node-item.d0 .node-num { background: transparent; color: var(--brand); padding: 0 2px; }
+.node-item.d0.on .node-num { background: transparent; color: var(--brand); }
+.node-item.d1 .node-num { background: var(--brand-soft); color: var(--brand); }
 
 .node-text { flex: 1 1 auto; min-width: 0; }
 .node-label {
@@ -456,8 +481,8 @@ html[data-theme="dark"] .node-handle { color: #4a5764; }
   display: grid; place-items: center;
   font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.step-badge.sec-badge { background: var(--warn); color: #fff; }
-.step-badge.part-badge { background: transparent; color: var(--brand); font-size: 13px; }
+.step-badge.outline-badge { background: var(--brand); color: var(--on-brand); font-size: 12px; }
+.step-badge.part-badge { background: var(--brand-soft); color: var(--brand); font-size: 12px; }
 .step-badge.sum-badge { background: var(--warn-soft); color: var(--warn); }
 
 .node-title {

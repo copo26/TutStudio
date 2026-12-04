@@ -154,7 +154,7 @@ class Api:
             "draft": draft,
             "lang": self.lang,
             "settings": self.settings,
-            "version": "1.1.0",
+            "version": "1.2.0",
         }
 
     def set_title(self, title, lang="zh"):

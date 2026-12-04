@@ -214,10 +214,10 @@ body.bg-custom .toc{padding-top:34px}
 .toc a{display:block;color:var(--ink-2);text-decoration:none;padding:7px 10px;border-radius:8px;border-left:2px solid transparent;transition:background .15s,color .15s}
 .toc a:hover{background:var(--card);color:var(--ink)}
 .toc a.on{background:var(--brand-soft);color:var(--brand);border-left-color:var(--brand);font-weight:600}
-.toc a .n{display:inline-block;min-width:22px;color:var(--muted);font-variant-numeric:tabular-nums}
+.toc a .n{display:inline-block;min-width:26px;margin-right:2px;color:var(--muted);font-variant-numeric:tabular-nums}
 .toc a.on .n{color:inherit}
-.toc a.part{font-weight:800;color:var(--ink);margin-top:10px}
-.toc a.sec{padding-left:20px;font-weight:600}
+.toc a.outline{font-weight:800;color:var(--ink);margin-top:10px}
+.toc a.part{padding-left:20px;font-weight:600}
 
 /* 正文容器 */
 .main{padding:56px 0 96px;min-width:0}
@@ -230,21 +230,21 @@ body.bg-custom .toc{padding-top:34px}
 .cover{margin:0 0 36px}
 .cover img{width:100%;max-height:420px;object-fit:cover;display:block;border-radius:16px;border:1px solid var(--line);box-shadow:var(--shadow)}
 
-/* ── 层级标题：部分（一级） ── */
-.lvl-part{position:relative;margin:64px 0 10px;padding:26px 0 0;border-top:2px solid var(--brand)}
-.lvl-part:first-of-type{border-top:0;padding-top:0;margin-top:10px}
-.lvl-part .lv-kicker{
+/* ── 层级标题：大纲（最外层） ── */
+.lvl-outline{position:relative;margin:64px 0 10px;padding:26px 0 0;border-top:2px solid var(--brand)}
+.lvl-outline:first-of-type{border-top:0;padding-top:0;margin-top:10px}
+.lvl-outline .lv-kicker{
   display:inline-block;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;
   color:var(--brand);font-weight:800;margin-bottom:10px;
 }
-.lvl-part h2{font-size:clamp(22px,2.6vw,30px);line-height:1.3;letter-spacing:-.3px;margin:0;font-weight:800}
-.lvl-part .lv-rule{display:block;width:44px;height:3px;border-radius:2px;background:var(--brand);margin-top:16px}
+.lvl-outline h2{font-size:clamp(22px,2.6vw,30px);line-height:1.3;letter-spacing:-.3px;margin:0;font-weight:800}
+.lvl-outline .lv-rule{display:block;width:44px;height:3px;border-radius:2px;background:var(--brand);margin-top:16px}
 
-/* ── 层级标题：大纲（二级） ── */
-.lvl-sec{position:relative;margin:44px 0 18px;padding-left:16px}
-.lvl-sec::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--brand-soft)}
-.lvl-sec .lv-kicker{display:block;font-size:11px;letter-spacing:1.4px;color:var(--muted);font-weight:700;margin-bottom:6px;font-variant-numeric:tabular-nums}
-.lvl-sec h3{font-size:19.5px;line-height:1.4;margin:0;font-weight:700;letter-spacing:-.2px}
+/* ── 层级标题：部分（第二层） ── */
+.lvl-part{position:relative;margin:44px 0 18px;padding-left:16px}
+.lvl-part::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--brand-soft)}
+.lvl-part .lv-kicker{display:block;font-size:11px;letter-spacing:1.4px;color:var(--muted);font-weight:700;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.lvl-part h3{font-size:19.5px;line-height:1.4;margin:0;font-weight:700;letter-spacing:-.2px}
 
 /* 单个步骤 */
 .step{margin:0 0 38px;scroll-margin-top:24px}
@@ -341,7 +341,7 @@ footer .only-right{justify-content:flex-end}
   body.bg-custom .main{background:none;box-shadow:none;margin:0;padding:0;border-radius:0}
   .wrap{display:block;max-width:none;padding:0}
   .main{padding:0}
-  .step,.section,.lvl-part,.lvl-sec,.lvl-sum{break-inside:avoid}
+  .step,.section,.lvl-outline,.lvl-part,.lvl-sum{break-inside:avoid}
   .cover img,figure.shot img,.chart-node{box-shadow:none}
   a{color:inherit}
   @page{margin:16mm}
@@ -379,9 +379,9 @@ JS = r"""
 _STRINGS = {
     "zh": {
         "untitled": "未命名教程",
-        "part": "第 %d 部分",
+        "outline": "第 %d 章",
+        "outline_untitled": "未命名大纲",
         "part_untitled": "未命名部分",
-        "group_untitled": "未命名大纲",
         "step": "第 %d 步",
         "summary": "小结",
         "by": "作者 · ",
@@ -397,9 +397,9 @@ _STRINGS = {
     },
     "en": {
         "untitled": "Untitled tutorial",
-        "part": "Part %d",
+        "outline": "Chapter %d",
+        "outline_untitled": "Untitled chapter",
         "part_untitled": "Untitled part",
-        "group_untitled": "Untitled group",
         "step": "Step %d",
         "summary": "Summary",
         "by": "By ",
@@ -427,8 +427,7 @@ def _str(lang):
 DEFAULT_OPTIONS = {
     "watermark": True,       # 是否显示 TutStudio 水印
     "toc": True,             # 是否生成侧边目录
-    "partLevel": "auto",     # auto / show / hide
-    "sectionLevel": "auto",
+    "level": "auto",         # 标题层：auto 只有一个时隐藏 / show 始终显示
     "bg": {"type": "none", "color": "#eef2f6", "image": ""},
 }
 
@@ -438,8 +437,7 @@ def _norm_options(raw):
     opt = {
         "watermark": DEFAULT_OPTIONS["watermark"],
         "toc": DEFAULT_OPTIONS["toc"],
-        "partLevel": DEFAULT_OPTIONS["partLevel"],
-        "sectionLevel": DEFAULT_OPTIONS["sectionLevel"],
+        "level": DEFAULT_OPTIONS["level"],
         "bg": dict(DEFAULT_OPTIONS["bg"]),
     }
     if not isinstance(raw, dict):
@@ -449,10 +447,8 @@ def _norm_options(raw):
         opt["watermark"] = bool(raw.get("watermark"))
     if "toc" in raw:
         opt["toc"] = bool(raw.get("toc"))
-    for key in ("partLevel", "sectionLevel"):
-        val = raw.get(key)
-        if val in ("auto", "show", "hide"):
-            opt[key] = val
+    if raw.get("level") in ("auto", "show"):
+        opt["level"] = raw.get("level")
 
     bg = raw.get("bg")
     if isinstance(bg, dict):
@@ -475,11 +471,10 @@ def _resolve_level(mode, count):
     """决定某一层标题是否显示。
 
     auto：只有出现 2 个及以上时才显示（一个标题层单独存在没有意义）。
+    show：不管几个都显示。
     """
     if mode == "show":
         return True
-    if mode == "hide":
-        return False
     return count > 1
 
 
@@ -555,68 +550,75 @@ def build_html(doc, preview=False, lang="zh", options=None):
 
     today = datetime.date.today().strftime("%Y-%m-%d")
 
-    # --- 先统计各层数量，决定这一层显不显示
+    # --- 先统计各层数量，决定这一层显不显示（大纲在外，部分在内）
+    outline_count = sum(1 for n in nodes if (n.get("type") or "step") == "outline")
     part_count = sum(1 for n in nodes if (n.get("type") or "step") == "part")
-    sec_count = sum(1 for n in nodes if (n.get("type") or "step") == "section")
-    show_part = _resolve_level(opt["partLevel"], part_count)
-    show_sec = _resolve_level(opt["sectionLevel"], sec_count)
+    show_outline = _resolve_level(opt["level"], outline_count)
+    show_part = _resolve_level(opt["level"], part_count)
 
     toc = []
     body = []
-    step_idx = 0     # 步骤全局序号（始终连续）
-    part_idx = 0     # 部分序号（仅在显示时递增）
-    sec_idx = 0      # 大纲序号（仅在显示时递增）
-    sec_in_part = 0  # 当前部分内的大纲序号，用来拼 "1.2"
+    step_idx = 0        # 步骤全局序号（始终连续，小结不占号）
+    outline_idx = 0     # 大纲序号
+    part_idx = 0        # 部分序号（全篇累计）
+    part_in_outline = 0  # 当前大纲里的第几个部分，用来拼 "1.2"
 
     for node in nodes:
         nid = esc(node.get("id") or "")
         ntype = node.get("type") or "step"
+        # 兼容老工程：v1/v2 的 section 就是现在的大纲，summary 就是小结步骤
+        if ntype == "section":
+            ntype = "outline"
+        is_summary = ntype == "summary" or (ntype == "step" and bool(node.get("summary")))
         ntitle = (node.get("title") or "").strip()
         rich = sanitize_rich(node.get("html") or "")
 
-        # ── 部分（一级标题）
-        if ntype == "part":
-            if not show_part:
+        # ── 大纲（最外层标题）
+        if ntype == "outline":
+            outline_idx += 1
+            part_in_outline = 0
+            if not show_outline:
                 continue      # 整层隐藏：标题本身没有正文，直接跳过
-            part_idx += 1
-            sec_in_part = 0
-            heading = ntitle or S["part_untitled"]
+            heading = ntitle or S["outline_untitled"]
             toc.append(
-                '<a class="part" data-target="' + nid + '" href="#' + nid + '">'
+                '<a class="outline" data-target="' + nid + '" href="#' + nid + '">'
                 + esc(heading) + "</a>"
             )
             body.append(
-                '<section class="lvl-part" id="' + nid + '">'
-                + '<span class="lv-kicker">' + (S["part"] % part_idx) + "</span>"
+                '<section class="lvl-outline" id="' + nid + '">'
+                + '<span class="lv-kicker">' + (S["outline"] % outline_idx) + "</span>"
                 + "<h2>" + esc(heading) + "</h2>"
                 + '<span class="lv-rule"></span>'
                 + "</section>"
             )
             continue
 
-        # ── 大纲（二级标题）
-        if ntype == "section":
-            if not show_sec:
+        # ── 部分（第二层标题）
+        if ntype == "part":
+            part_idx += 1
+            part_in_outline += 1
+            if not show_part:
                 continue
-            sec_idx += 1
-            sec_in_part += 1
-            heading = ntitle or S["group_untitled"]
-            # 有部分层时编号为 1.2，没有部分层时退化为 01
-            kicker = ("%d.%d" % (part_idx, sec_in_part)) if show_part else ("%02d" % sec_idx)
+            heading = ntitle or S["part_untitled"]
+            # 有大纲层时编号 1.2；没有大纲层时退化为 02
+            if show_outline and outline_idx:
+                kicker = "%d.%d" % (outline_idx, part_in_outline)
+            else:
+                kicker = "%02d" % part_idx
             toc.append(
-                '<a class="sec" data-target="' + nid + '" href="#' + nid + '">'
+                '<a class="part" data-target="' + nid + '" href="#' + nid + '">'
                 + '<span class="n">' + kicker + "</span>" + esc(heading) + "</a>"
             )
             body.append(
-                '<section class="lvl-sec" id="' + nid + '">'
+                '<section class="lvl-part" id="' + nid + '">'
                 + '<span class="lv-kicker">' + kicker + "</span>"
                 + "<h3>" + esc(heading) + "</h3>"
                 + "</section>"
             )
             continue
 
-        # ── 小结
-        if ntype == "summary":
+        # ── 小结：其实是带 summary 标记的步骤
+        if is_summary:
             heading = ntitle or S["summary"]
             inner = ('<div class="step-body">' + rich + "</div>") if rich else ""
             body.append(

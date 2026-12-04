@@ -1,9 +1,8 @@
 # TutStudio
 
 A lightweight desktop editor for writing **step-by-step tutorials** with screenshots.
-Structure the tutorial as *parts → sections → steps → summary*, save it as a project
-file, and export **one self-contained HTML page** that works offline and looks good
-on any screen.
+Structure the tutorial as *chapter → part → step → summary*, save it as a project file,
+and export **one self-contained HTML page** that works offline and looks good on any screen.
 
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 
@@ -13,19 +12,24 @@ on any screen.
 
 Writing a hardware or software tutorial usually ends up as a pile of screenshots in a
 document, and the layout breaks every time you paste something. TutStudio fixes the
-structure — parts, sections, steps, callouts — so you write the content and let the
+structure — chapters, parts, steps, callouts — so you write the content and let the
 layout take care of itself.
 
 ## Features
 
 **Structuring the tutorial**
 
-- **Four block types** — *Part* (chapter), *Section* (topic), *Step* (one action) and *Summary*
-- **Automatic numbering** — parts get `第 1 部分` / roman numerals, sections `1.2`, steps `01`, summaries `Σ`
-- **Levels hide themselves on export** — if a tutorial has only one part, the part heading
-  is not printed; same for a single section. Each level can also be forced *show* / *hide*
-  from the export dialog
-- **Everything reorderable** — move blocks up/down, duplicate, delete; drag-free, works with the keyboard
+- **Three block types** — *chapter* (大纲, outermost), *part* (inside a chapter) and *step*.
+  A **summary is just a step**: flip one button in the inspector and a step becomes a
+  closing summary (and back again). There is no separate summary block to manage
+- **Automatic numbering** — chapters get「第 1 章」/ `Chapter 1`, parts `1.1`, steps `01`,
+  summaries `Σ` (a summary never consumes a step number)
+- **Collapsible outline** — chapters and parts fold their contents in the sidebar;
+  the arrow at the top of the panel folds or expands everything at once
+- **Heading levels hide themselves on export** — the chapter level is skipped when the
+  tutorial has only one chapter, the part level when there is only one part.
+  The export dialog has a single switch: *Auto* or *Always show*
+- **Everything reorderable** — move blocks up/down, duplicate, delete, drag to sort
 
 **Writing the content**
 
@@ -120,37 +124,45 @@ screenshots/         images used by this README
 
 ## File format
 
-`.tutproj` is plain JSON:
+`.tutproj` is plain JSON. Version 3 looks like this:
 
 ```json
 {
-  "v": 2,
+  "v": 3,
   "title": "Blink your first LED with Arduino",
   "subtitle": "From zero to a glowing LED in fifteen minutes.",
   "author": "you",
-  "version": "1.1",
+  "version": "1.2",
   "date": "2026-12-04",
   "cover": "data:image/jpeg;base64,...",
   "nodes": [
-    { "id": "n1", "type": "part",    "title": "Getting ready" },
-    { "id": "n2", "type": "section", "title": "Meet the parts" },
+    { "id": "n1", "type": "outline", "title": "Getting ready" },
+    { "id": "n2", "type": "part",    "title": "Meet the parts" },
     { "id": "n3", "type": "step",    "title": "Look at what is in the box",
       "html": "<p>You only need a few things…</p>",
       "images": [],
-      "tip": { "kind": "warn", "text": "Disconnect the USB cable first." } },
-    { "id": "n4", "type": "summary", "title": "Summary",
-      "html": "<p>You just went from a pile of parts to a glowing LED.</p>" }
+      "tip": { "kind": "warn", "text": "Disconnect the USB cable first." },
+      "summary": false },
+    { "id": "n4", "type": "step",    "title": "Summary",
+      "html": "<p>You just went from a pile of parts to a glowing LED.</p>",
+      "summary": true }
   ]
 }
 ```
+
+`type` is one of `outline` / `part` / `step`; `summary: true` marks a step as a summary.
+The nesting is positional: everything after an `outline` belongs to it until the next
+`outline`, and everything after a `part` belongs to that part until the next `part` or
+`outline`.
 
 Formulas are stored as `<span class="math-node" data-tex="…">` and charts as
 `<div class="chart-node" data-chart="{…}">` inside `html`, so the source stays readable
 and the export can re-render both. Images are base64 data URLs — that is why a project
 with screenshots can look large, and why it stays portable.
 
-Version 1 projects (`nodes` with only `step` / `section`) still open; the editor upgrades
-them on load.
+Older projects still open: version 1 (`step` / `section`) and version 2
+(`part` / `section` / `step` / `summary`) are migrated on load — `section` becomes
+`outline`, and `summary` becomes a summary step.
 
 ## Where data lives
 

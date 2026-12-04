@@ -79,17 +79,20 @@
       <div class="side-head">
         <span data-i18n="side.title">内容大纲</span>
         <span class="pill" id="nodeCount">0</span>
+        <button class="fold-all" id="btnFoldAll" data-i18n-title="side.foldAll.tip" title="折叠 / 展开">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M6 9l6 6 6-6"></path>
+          </svg>
+        </button>
       </div>
 
-      <!-- 四类内容块：部分（一级）/ 大纲（二级）/ 步骤 / 小结 -->
+      <!-- 三个内容块：大纲（最外层）/ 部分 / 步骤（步骤可改成小结） -->
       <div class="side-tools">
         <button class="btn small solid" id="btnAddStep" data-i18n="side.addStep">＋ 步骤</button>
-        <button class="btn small" id="btnAddSection" data-i18n="side.addSection"
-                data-i18n-title="side.addSection.tip">＋ 大纲</button>
+        <button class="btn small" id="btnAddOutline" data-i18n="side.addOutline"
+                data-i18n-title="side.addOutline.tip">＋ 大纲</button>
         <button class="btn small" id="btnAddPart" data-i18n="side.addPart"
                 data-i18n-title="side.addPart.tip">＋ 部分</button>
-        <button class="btn small" id="btnAddSummary" data-i18n="side.addSummary"
-                data-i18n-title="side.addSummary.tip">＋ 小结</button>
       </div>
 
       <div class="node-list" id="nodeList" data-i18n-data-empty="side.empty"></div>
@@ -254,12 +257,12 @@
       <section class="insp-block">
         <h4 data-i18n="insp.block">当前内容块</h4>
 
-        <!-- 四种块类型切换 -->
+        <!-- 块类型切换：小结就是步骤，所以放在步骤旁边一键切换 -->
         <div class="seg" id="segType">
           <button data-type="step" class="on" data-i18n="insp.typeStep">步骤</button>
-          <button data-type="section" data-i18n="insp.typeSection">大纲</button>
-          <button data-type="part" data-i18n="insp.typePart">部分</button>
           <button data-type="summary" data-i18n="insp.typeSummary">小结</button>
+          <button data-type="part" data-i18n="insp.typePart">部分</button>
+          <button data-type="outline" data-i18n="insp.typeOutline">大纲</button>
         </div>
 
         <div class="field">

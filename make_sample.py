@@ -144,7 +144,8 @@ def chart(kind, items, caption):
     )
 
 
-def node(nid, ntype, title, html="", tip=None):
+def node(nid, ntype, title, html="", tip=None, summary=False):
+    """一个内容块。outline / part 只有标题；step 有正文；summary=True 时是"小结步骤"。"""
     return {
         "id": nid,
         "type": ntype,
@@ -152,6 +153,7 @@ def node(nid, ntype, title, html="", tip=None):
         "html": html,
         "images": [],
         "tip": tip or {"kind": "", "text": ""},
+        "summary": bool(summary),
     }
 
 
@@ -184,8 +186,8 @@ def build_zh():
     inline_r = katex_html(r"R", block=False)
 
     nodes = [
-        node("p1", "part", "准备工作"),
-        node("s1", "section", "认识这些元件"),
+        node("o1", "outline", "准备工作"),
+        node("p1", "part", "认识这些元件"),
         node(
             "n1", "step", "先认识一下这些元件",
             "<p>这次要用到的东西不多，桌面上摆好就可以开始。先把它们认一遍：</p>"
@@ -209,7 +211,7 @@ def build_zh():
             "<li>同一列五个孔<strong>彼此连通</strong>，可以直接插元件和跳线</li></ul>",
             {"kind": "note", "text": "插拔元件时扶着板子，别把面板撬起来。"},
         ),
-        node("s2", "section", "接线与烧录"),
+        node("p2", "part", "接线与烧录"),
         node(
             "n3", "step", "连上三根跳线",
             "<ol>"
@@ -258,12 +260,13 @@ def build_zh():
             {"kind": "note", "text": "上传一直失败？先换根数据线（很多线只能充电）、确认端口没被占用，再重新插拔一次。"},
         ),
         node(
-            "n7", "summary", "小结",
+            "n7", "step", "小结",
             "<p>到这一步，你已经完成了一次完整的硬件实验：认元件、算参数、接线、写代码、上传。"
             "下次可以试试把 <code>delay()</code> 改成渐变，做一段呼吸灯效果。</p>",
+            summary=True,
         ),
-        node("p2", "part", "再往前走一步"),
-        node("s3", "section", "让它更好玩"),
+        node("o2", "outline", "再往前走一步"),
+        node("p3", "part", "让它更好玩"),
         node(
             "n8", "step", "改成呼吸灯",
             "<p>把 <code>digitalWrite()</code> 换成 <code>analogWrite()</code>，"
@@ -276,7 +279,7 @@ def build_zh():
     ]
 
     return {
-        "v": 2,
+        "v": 3,
         "title": "用 Arduino 点亮第一颗 LED",
         "subtitle": "从零开始，十五分钟完成人生第一次硬件点亮",
         "author": "TutStudio 示例",
@@ -294,8 +297,8 @@ def build_en():
     formula = katex_html(r"R=\frac{V_{cc}-V_f}{I}=\frac{5-2}{0.02}=150\Omega", block=True)
 
     nodes = [
-        node("p1", "part", "Getting ready"),
-        node("s1", "section", "Meet the parts"),
+        node("o1", "outline", "Getting ready"),
+        node("p1", "part", "Meet the parts"),
         node(
             "n1", "step", "What is in the box",
             "<p>Put everything on the desk before you start:</p>"
@@ -310,7 +313,7 @@ def build_en():
             ),
             {"kind": "warn", "text": "Always unplug the USB cable before rewiring."},
         ),
-        node("s2", "section", "Wire and upload"),
+        node("p2", "part", "Wire and upload"),
         node(
             "n2", "step", "Work out the resistor",
             "<p>The LED needs a current limiter. Ohm's law gives it in one line:</p>"
@@ -335,13 +338,25 @@ def build_en():
             "  digitalWrite(13, LOW);\n  delay(500);\n}</code></pre>",
             {"kind": "note", "text": "If nothing happens, check the board and port selection."},
         ),
-        node("n4", "summary", "Summary",
+        node("n4", "step", "Summary",
             "<p>You just went through a full hardware loop: parts, maths, wiring, code, upload. "
-            "Next stop: swap <code>digitalWrite</code> for <code>analogWrite</code> and make it breathe.</p>"),
+            "Next stop: swap <code>digitalWrite</code> for <code>analogWrite</code> and make it breathe.</p>",
+            summary=True),
+        node("o2", "outline", "Going further"),
+        node("p3", "part", "Make it breathe"),
+        node(
+            "n5", "step", "Turn it into a breathing light",
+            "<p>Swap <code>digitalWrite()</code> for <code>analogWrite()</code> and let a "
+            "<code>for</code> loop push the value from 0 to 255:</p>"
+            "<pre><code>for (int i = 0; i &lt;= 255; i += 5) {\n"
+            "  analogWrite(LED, i);\n  delay(20);\n}</code></pre>"
+            "<p>Only pins marked with <b>~</b> support PWM dimming.</p>",
+            {"kind": "warn", "text": "PWM on pin 13 is uneven on some boards; pin 9 is smoother."},
+        ),
     ]
 
     return {
-        "v": 2,
+        "v": 3,
         "title": "Blink your first LED with Arduino",
         "subtitle": "From a pile of parts to a glowing LED in fifteen minutes.",
         "author": "TutStudio",
@@ -363,12 +378,12 @@ def main():
 
     html_path = os.path.join(OUT, "sample-zh.html")
     with open(html_path, "w", encoding="utf-8") as fp:
-        fp.write(render.build_html(doc, lang="zh", options={"watermark": True}))
+        fp.write(render.build_html(doc, lang="zh", options={"watermark": True, "level": "auto"}))
 
     doc_en = build_en()
     en_html = os.path.join(OUT, "sample-tutorial-en.html")
     with open(en_html, "w", encoding="utf-8") as fp:
-        fp.write(render.build_html(doc_en, lang="en", options={"watermark": True}))
+        fp.write(render.build_html(doc_en, lang="en", options={"watermark": True, "level": "auto"}))
 
     en_proj = os.path.join(OUT, "sample-en.tutproj")
     with open(en_proj, "w", encoding="utf-8") as fp:
