@@ -182,13 +182,13 @@
     };
   }
 
-  /** 全新文档 */
+  /** 全新文档：默认带一个大纲和一个部分，直接可以往里写步骤 */
   function newDoc() {
     return {
       v: 3,
       title: '', subtitle: '', author: '', version: '1.0',
       date: today(), cover: '',
-      nodes: [blankNode('step')]
+      nodes: [blankNode('outline'), blankNode('part')]
     };
   }
 
@@ -650,6 +650,14 @@
         acts.appendChild(btn);
       });
 
+      /* 回车认"主按钮"：优先实心的，其次危险色的（删除 / 清空那种确认框） */
+      var primary = null;
+      buttons.forEach(function (b) { if (!primary && b.kind === 'solid') primary = b; });
+      if (!primary) {
+        buttons.forEach(function (b) { if (!primary && b.kind === 'dang') primary = b; });
+      }
+      var enterValue = primary ? primary.value : '__ok';
+
       mask.hidden = false;
 
       function onKey(e) {
@@ -659,7 +667,9 @@
           var t = e.target;
           if (t && t.tagName === 'TEXTAREA' && !(e.ctrlKey || e.metaKey)) return;
           if (e.key === 'Enter' && t && t.tagName === 'SELECT') return;
-          done('__ok');
+          /* 别让这一下回车再漏进正文编辑器里换行 */
+          e.preventDefault();
+          done(enterValue);
         }
       }
       function done(v) {
@@ -727,20 +737,53 @@
     }, 30);
   }
 
+  /** 某类型的节点总数 */
+  function countType(type) {
+    var c = 0;
+    (state.doc.nodes || []).forEach(function (n) { if (n.type === type) c++; });
+    return c;
+  }
+
+  /** 清空一个节点，但保留它的类型与编号（"替换为空白的"） */
+  function blankOut(n) {
+    n.title = '';
+    n.html = '';
+    n.images = [];
+    n.tip = { kind: '', text: '' };
+    n.summary = false;
+  }
+
   function deleteNode(id) {
     var idx = nodeIndex(id);
     if (idx < 0) return;
     var n = state.doc.nodes[idx];
     var label = displayTitle(n);
+    /* 整篇只剩一个大纲 / 一个部分时删不掉：把它清空成空白，结构留着 */
+    var lastOne = (n.type === 'outline' || n.type === 'part') && countType(n.type) <= 1;
     showModal({
-      title: TT.t('dlg.del.title'),
-      html: TT.t('dlg.del.body', { name: esc(label) }),
+      title: TT.t(lastOne ? 'dlg.clear.title' : 'dlg.del.title'),
+      html: (lastOne
+          ? TT.t('dlg.clear.body.' + n.type, { name: esc(label) })
+          : TT.t('dlg.del.body', { name: esc(label) })) +
+        '<p class="dlg-hint">' + esc(TT.t(lastOne ? 'dlg.clear.enterHint' : 'dlg.enterHint')) + '</p>',
+      enterSubmit: true,
       buttons: [
         { label: TT.t('dlg.cancel'), value: false },
-        { label: TT.t('insp.del'), value: true, kind: 'dang' }
+        { label: TT.t(lastOne ? 'dlg.clear.btn' : 'insp.del'), value: true, kind: 'dang' }
       ]
     }).then(function (ok) {
       if (!ok) return;
+      if (lastOne) {
+        blankOut(n);
+        state.selected = n.id;
+        markDirty();
+        loadNodeIntoEditor();
+        renderList();
+        renderInspector();
+        updateStatus();
+        toast(TT.t('toast.clearedBlank'));
+        return;
+      }
       state.doc.nodes.splice(idx, 1);
       if (state.selected === id) {
         var next = state.doc.nodes[Math.min(idx, state.doc.nodes.length - 1)];
@@ -1478,7 +1521,7 @@
   function doNew() {
     guardUnsaved(function () {
       state.doc = newDoc();
-      state.selected = state.doc.nodes[0].id;
+      state.selected = state.doc.nodes[state.doc.nodes.length - 1].id;
       state.path = null;
       state.dirty = false;
       $('#dirtyDot').hidden = true;
@@ -1916,6 +1959,53 @@
 
   /* ════════════════════════ 13. 启动 ════════════════════════ */
 
+  /**
+   * 首次启动先问语言。
+   * 后端在 config.json 里找不到 lang 时会带 first_run=true 过来，
+   * 选完就通过 __onLangChanged → api.set_lang 写进配置，下次直接进主界面。
+   */
+  function askFirstLang() {
+    var mask = $('#helloMask');
+    if (!mask) return;
+    mask.hidden = false;
+
+    function mark(lang) {
+      $$('#helloMask .hello-pick').forEach(function (b) {
+        b.classList.toggle('on', b.getAttribute('data-lang') === lang);
+      });
+    }
+    function choose(lang) {
+      mask.hidden = true;
+      document.removeEventListener('keydown', onKey, true);
+      TT.set(lang || TT.get());   /* 非静默：会刷新界面并通知后端保存 */
+    }
+    function onKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        var on = $('#helloMask .hello-pick.on') || $('#helloMask .hello-pick');
+        choose(on ? on.getAttribute('data-lang') : TT.get());
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        var cur = $('#helloMask .hello-pick.on');
+        var curLang = cur ? cur.getAttribute('data-lang') : TT.get();
+        mark(curLang === 'zh' ? 'en' : 'zh');
+        var t = $('#helloMask .hello-pick.on');
+        if (t) t.focus();
+      }
+    }
+
+    $$('#helloMask .hello-pick').forEach(function (btn) {
+      var lang = btn.getAttribute('data-lang');
+      btn.classList.toggle('on', lang === TT.get());
+      btn.onclick = function () { choose(lang); };
+    });
+    document.addEventListener('keydown', onKey, true);
+    setTimeout(function () {
+      var first = $('#helloMask .hello-pick.on') || $('#helloMask .hello-pick');
+      if (first) first.focus();
+    }, 30);
+  }
+
   function init(apiObj) {
     api = apiObj || null;
 
@@ -1928,7 +2018,8 @@
     applyTheme();
 
     state.doc = newDoc();
-    state.selected = state.doc.nodes[0].id;
+    /* 新文档默认选中末尾的部分，这样点「＋ 步骤」会落在部分里面 */
+    state.selected = state.doc.nodes[state.doc.nodes.length - 1].id;
 
     bindEvents();
     loadNodeIntoEditor();
@@ -1952,6 +2043,9 @@
         refreshLangUI();
       }
 
+      /* 这台机器还没选过语言 → 先问一次 */
+      if (b && b.first_run) askFirstLang();
+
       /* 恢复上次没保存的草稿 */
       var draft = b && b.draft;
       if (draft && draft.doc && Array.isArray(draft.doc.nodes) && draft.doc.nodes.length) {
@@ -1973,8 +2067,7 @@
   }
 
   /* 只启动一次 */
-  var started = false;
-  function start(apiObj) {
+  var started = false;  function start(apiObj) {
     if (started) return;
     started = true;
     init(apiObj || (window.pywebview && window.pywebview.api) || null);

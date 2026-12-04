@@ -37,6 +37,14 @@ payload = json.dumps(doc, ensure_ascii=False)
 api = main.Api()
 api.current_path = os.path.join(TMP_DIR, "测试项目.tutproj")
 
+# ---------------------------------------------------------------- 首启动标记
+# 选过语言后 first_run 必须变 False（前端靠它决定要不要弹语言选择）
+b0 = api.bootstrap()
+print("bootstrap first_run:", b0.get("first_run"), "lang:", b0.get("lang"))
+assert "first_run" in b0, "bootstrap 要带 first_run"
+api.set_lang(b0.get("lang") or "zh")
+assert api.bootstrap().get("first_run") is False, "选过语言后不应再问"
+
 # ---------------------------------------------------------------- 项目读写
 res = api.save_project(payload, False)
 print("save_project:", res)

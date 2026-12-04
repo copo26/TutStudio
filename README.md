@@ -53,6 +53,13 @@ layout take care of itself.
 
 **The app itself**
 
+- **A new tutorial starts with a skeleton** — one chapter and one part are already there,
+  add steps straight away
+- **First launch asks for the language** — Chinese or English, remembered afterwards and
+  changeable in Settings
+- **Enter confirms deletions** — the delete / clear dialog takes `Enter`, `Esc` cancels;
+  when a tutorial has only one chapter (or one part), deleting it just clears it to blank
+  instead of removing the structure
 - **Settings panel** (gear icon) — UI language (Chinese / English) and theme
   (light / dark / follow system), remembered between launches
 - **Dark mode everywhere** — the editor and the exported page both adapt
@@ -65,6 +72,10 @@ layout take care of itself.
 | Settings | Export options |
 | --- | --- |
 | ![Settings panel](screenshots/settings.png) | ![Export dialog](screenshots/export-options.png) |
+
+The first launch asks for the language:
+
+![First launch language picker](screenshots/first-run.png)
 
 ## Download
 

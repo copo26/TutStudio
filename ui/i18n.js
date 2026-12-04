@@ -223,6 +223,7 @@
 
       /* —— Toast 提示 —— */
       'toast.deleted': '已删除',
+      'toast.clearedBlank': '唯一的大纲/部分删不掉，已清空为空白',
       'toast.duplicated': '已复制一份',
       'toast.images': '已插入 {n} 张图片',
       'toast.saveOk': '项目已保存',
@@ -250,6 +251,12 @@
       /* —— 各类确认框 —— */
       'dlg.del.title': '删除内容块',
       'dlg.del.body': '确定删除「{name}」吗？删除后无法恢复。',
+      'dlg.clear.title': '清空内容块',
+      'dlg.clear.body.outline': '「{name}」是整篇唯一的大纲，删掉就没有章节了，所以只会把它清空成空白大纲。确定清空吗？',
+      'dlg.clear.body.part': '「{name}」是整篇唯一的部分，删掉就没有小节了，所以只会把它清空成空白部分。确定清空吗？',
+      'dlg.clear.btn': '清空',
+      'dlg.clear.enterHint': '按回车直接清空，按 Esc 取消',
+      'dlg.enterHint': '按回车直接删除，按 Esc 取消',
       'dlg.del.name.step': '这个步骤',
       'dlg.del.name.section': '这个大组',
       'dlg.del.name.part': '这个部分',
@@ -456,6 +463,7 @@
       'chart.badLine': 'Line {n} is not readable: {line}',
 
       'toast.deleted': 'Deleted',
+      'toast.clearedBlank': 'The only chapter / part cannot be removed — cleared it instead',
       'toast.duplicated': 'Duplicated',
       'toast.images': '{n} image(s) inserted',
       'toast.saveOk': 'Project saved',
@@ -482,6 +490,12 @@
 
       'dlg.del.title': 'Delete block',
       'dlg.del.body': 'Delete “{name}”? This cannot be undone.',
+      'dlg.clear.title': 'Clear block',
+      'dlg.clear.body.outline': '“{name}” is the only chapter in the tutorial — deleting it would leave no chapter at all, so it will just be cleared to a blank chapter. Clear it?',
+      'dlg.clear.body.part': '“{name}” is the only part in the tutorial — deleting it would leave no part at all, so it will just be cleared to a blank part. Clear it?',
+      'dlg.clear.btn': 'Clear',
+      'dlg.clear.enterHint': 'Press Enter to clear, Esc to cancel',
+      'dlg.enterHint': 'Press Enter to delete, Esc to cancel',
       'dlg.del.name.step': 'this step',
       'dlg.del.name.section': 'this group',
       'dlg.del.name.part': 'this part',

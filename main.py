@@ -99,6 +99,8 @@ class Api:
         self.last_dir = self.config.get("last_dir") or str(Path.home() / "Documents")
         lang = self.config.get("lang")
         self.lang = lang if lang in ("zh", "en") else "zh"
+        # config.json 里没有 lang → 这台机器从没选过语言，界面要先问一次
+        self.first_run = lang not in ("zh", "en")
         # 界面设置（主题、导出选项）整块存在 config.json 的 settings 里，
         # 结构由前端定义，后端只负责原样保存，避免两边字段对不上。
         settings = self.config.get("settings")
@@ -153,8 +155,9 @@ class Api:
             },
             "draft": draft,
             "lang": self.lang,
+            "first_run": self.first_run,
             "settings": self.settings,
-            "version": "1.2.0",
+            "version": "1.2.1",
         }
 
     def set_title(self, title, lang="zh"):
@@ -174,6 +177,7 @@ class Api:
         """记住界面语言，下次启动沿用。"""
         self.lang = "en" if lang == "en" else "zh"
         self.config["lang"] = self.lang
+        self.first_run = False
         try:
             write_json(CONFIG_FILE, self.config)
         except Exception:
