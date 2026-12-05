@@ -45,6 +45,15 @@ assert "first_run" in b0, "bootstrap 要带 first_run"
 api.set_lang(b0.get("lang") or "zh")
 assert api.bootstrap().get("first_run") is False, "选过语言后不应再问"
 
+# ---------------------------------------------------------------- 自动更新
+# 源码运行不该换文件；快照字段要齐，前端才画得出状态
+print("bootstrap version:", b0.get("version"), "update:", b0.get("update", {}).get("state"))
+assert b0.get("version") == main.APP_VERSION
+assert set(("state", "local", "has_update", "percent")) <= set(b0.get("update") or {})
+snap = api.get_update_state()
+assert snap.get("local") == main.APP_VERSION
+assert api.apply_update(False).get("ok") is False, "源码运行不能换 exe"
+
 # ---------------------------------------------------------------- 项目读写
 res = api.save_project(payload, False)
 print("save_project:", res)

@@ -105,6 +105,53 @@ python build.py
 
 The output lands in `dist/TutStudio.exe` (about 13 MB, `--onefile`, no console window).
 
+## Updates
+
+TutStudio reads `version.json` from this repository at startup — GitHub raw first,
+jsDelivr as the fallback for networks where GitHub is slow. If the manifest is newer
+than the running build, the new `TutStudio.exe` is downloaded quietly in the background
+and checked against `size` and `sha256`; when it is ready the app asks whether to
+restart now or later. Pick "Later" and the swap happens as you close the app, so the
+next launch is already the new version. Settings → Automatic updates turns the startup
+check off, and "Check now" runs it by hand.
+
+The swap happens after the process exits: a small PowerShell script waits for the app
+to quit, renames the old executable to `TutStudio.exe.bak`, moves the new one into place
+and, for "Restart now", starts it again. Projects and settings are untouched —
+`%APPDATA%\TutStudio\` is never rewritten.
+
+### The manifest
+
+`version.json` in the repository root:
+
+| Field | Meaning |
+| --- | --- |
+| `version` | Newest version, `major.minor.patch` |
+| `date` | Release date, `YYYY-MM-DD` |
+| `notes` | One or two lines shown in the update dialog |
+| `min` | Oldest version allowed to update in place (informational) |
+| `url` | Direct download of the exe (a GitHub Release asset) |
+| `mirror` | Optional second download URL, empty means unused |
+| `size` | Exact byte size |
+| `sha256` | Lowercase SHA-256 of the exe |
+
+### Publishing a release
+
+```bash
+python release.py 1.4.1 "What changed"
+```
+
+That bumps `APP_VERSION` in `main.py`, builds the exe, fills in `size` / `sha256` and
+rewrites `version.json`. Then upload `dist/TutStudio.exe` to a GitHub Release tagged
+`v1.4.1` and commit the manifest — users on 1.4.0 pick it up on their next launch.
+
+jsDelivr only mirrors files that live in the repository; it cannot mirror Release
+assets. So the manifest has two sources but the download still goes to GitHub — set
+`mirror` if you keep a copy somewhere else (Gitee, object storage, your own server).
+
+Rolling back is just renaming: every swap leaves the previous build beside the app as
+`TutStudio.exe.bak`.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -124,6 +171,9 @@ The output lands in `dist/TutStudio.exe` (about 13 MB, `--onefile`, no console w
 
 ```
 main.py              window, js_api, file I/O, dialogs, autosave
+updater.py           manifest check, background download, swap-on-exit
+release.py           bump version, build, write version.json
+version.json         update manifest read by released builds
 render.py            exported HTML template, level rules, sanitizer, KaTeX inlining
 ui/index.html        editor markup
 ui/styles.css        editor styling (theming via CSS variables)
@@ -185,7 +235,9 @@ Older projects still open: version 1 (`step` / `section`) and version 2
 
 `%APPDATA%\TutStudio\` holds `config.json` (last folder, UI language, settings),
 `draft.json` (the autosave draft) and `app.log` (startup and error log, rotated at 512 KB).
-Nothing is sent anywhere; the app is fully offline.
+The updater adds `update.json` (what was downloaded and whether it is ready) and an
+`update\` folder holding the new build until it is swapped in on exit.
+Nothing is sent anywhere; the app is fully offline apart from the update check.
 
 ## License
 

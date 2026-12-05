@@ -161,7 +161,8 @@
     selected: null,   /* 选中的节点 id */
     dirty: false,     /* 有没有未保存的改动 */
     path: null,       /* 当前 .tutproj 路径，null 表示还没存过 */
-    mode: 'edit'      /* edit / preview */
+    mode: 'edit',     /* edit / preview */
+    version: ''       /* 软件自己的版本号，后端 bootstrap 给的 */
   };
 
   /** 该类型是否有正文（只有步骤有，小结也是步骤） */
@@ -343,6 +344,7 @@
    */
   var settings = {
     theme: 'light',
+    update: { check: true },   /* 启动时自动查更新 */
     export: {
       watermark: true,       /* 是否显示 TutStudio 水印 */
       toc: true,             /* 是否生成侧边目录 */
@@ -365,6 +367,9 @@
     delete e.partLevel;
     delete e.sectionLevel;
     s.export = e;
+    var u = Object.assign({ check: true }, s.update || {});
+    u.check = !!u.check;
+    s.update = u;
     return s;
   }
 
@@ -404,8 +409,98 @@
     else if (mq.addListener) mq.addListener(onSysTheme);
   }
 
-  /* ════════════════════════ 5. 大纲列表渲染 ════════════════════════ */
+  /* ════════════════════════ 4.5 自动更新 ════════════════════════ */
 
+  /*
+   * 流程：启动 4 秒后查一次清单（不打断写作）→ 有新版就后台下载 →
+   * 下好弹窗问「现在重启 / 稍后再更新」；选稍后，关闭程序时后端自动换上。
+   * 所有失败都只写在设置面板那一行，不弹错误框。
+   */
+  var upd = { busy: false, timer: null, asked: false, state: null };
+
+  function updateText(st) {
+    st = st || {};
+    var v = st.latest || '';
+    switch (st.state) {
+      case 'checking': return TT.t('setting.update.checking');
+      case 'downloading': return TT.t('setting.update.downloading', { n: st.percent || 0 });
+      case 'ready': return TT.t('setting.update.ready', { v: v });
+      case 'latest': return TT.t('setting.update.latest', { v: st.local || state.version || '' });
+      case 'error': return TT.t('setting.update.error');
+      default: return TT.t('setting.update.idle', { v: st.local || state.version || '' });
+    }
+  }
+
+  function refreshUpdateUI(st) {
+    if (st) upd.state = st;
+    var el = $('#updateState');
+    if (el) el.textContent = updateText(upd.state || { local: state.version });
+    var box = $('#setAutoUpdate');
+    if (box) box.checked = !!(settings.update && settings.update.check);
+  }
+
+  function setUpdateState(st) {
+    upd.state = st;
+    refreshUpdateUI(st);
+  }
+
+  function autoUpdateCheck(manual) {
+    if (!api || upd.busy) return;
+    upd.busy = true;
+    if (manual) setUpdateState({ state: 'checking', local: state.version });
+    callApi('check_update').then(function (st) {
+      upd.busy = false;
+      setUpdateState(st || {});
+      if (st && st.has_update) {
+        if (manual || (settings.update && settings.update.check)) startUpdateDownload();
+      }
+    }).catch(function () {
+      upd.busy = false;
+      setUpdateState({ state: 'error', local: state.version });
+    });
+  }
+
+  function startUpdateDownload() {
+    callApi('download_update').then(function (st) {
+      setUpdateState(st || {});
+      pollUpdateState();
+    }).catch(function () { /* 下载失败就下次再说 */ });
+  }
+
+  function pollUpdateState() {
+    if (upd.timer) clearTimeout(upd.timer);
+    upd.timer = setTimeout(function () {
+      callApi('get_update_state').then(function (st) {
+        setUpdateState(st || {});
+        if (st && st.state === 'downloading') pollUpdateState();
+        else if (st && st.state === 'ready' && !upd.asked) askRestartUpdate(st);
+      }).catch(function () { /* 忽略 */ });
+    }, 1200);
+  }
+
+  function askRestartUpdate(st) {
+    upd.asked = true;
+    showModal({
+      title: TT.t('upd.ready.title', { v: st.latest || '' }),
+      html: TT.t('upd.ready.body', { v: st.latest || '' }) +
+        (st.notes ? '<p class="dlg-note">' + esc(st.notes) + '</p>' : '') +
+        '<p class="dlg-hint">' + esc(TT.t('upd.ready.hint')) + '</p>',
+      buttons: [
+        { label: TT.t('upd.ready.later'), value: false },
+        { label: TT.t('upd.ready.now'), value: true, kind: 'solid' }
+      ]
+    }).then(function (now) {
+      if (!now) {
+        toast(TT.t('upd.toast.later'));
+        return;
+      }
+      callApi('restart_for_update').then(function (res) {
+        if (res && res.ok === false) toast(TT.t('upd.toast.fail'), 'err');
+      }).catch(function () { toast(TT.t('upd.toast.fail'), 'err'); });
+    });
+  }
+
+  /* ════════════════════════ 5. 大纲列表渲染 ════════════════════════ */
   var refreshListSoon = debounce(function () { renderList(); updateStats(); }, 220);
 
   /*
@@ -1726,11 +1821,21 @@
       $$('#langCards .lang-card').forEach(function (c) {
         c.classList.toggle('on', c.getAttribute('data-lang') === TT.get());
       });
+      refreshUpdateUI();
     };
     $('#btnSettingClose').onclick = function () { $('#settingMask').hidden = true; };
     $('#settingMask').addEventListener('mousedown', function (e) {
       if (e.target === $('#settingMask')) $('#settingMask').hidden = true;
     });
+
+    /* 自动更新开关 + 手动检查 */
+    $('#setAutoUpdate').onchange = function () {
+      settings.update = settings.update || {};
+      settings.update.check = !!$('#setAutoUpdate').checked;
+      saveSettingsSoon();
+      if (settings.update.check) autoUpdateCheck(false);
+    };
+    $('#btnCheckUpdate').onclick = function () { autoUpdateCheck(true); };
 
     $$('#langCards .lang-card').forEach(function (c) {
       c.onclick = function () {
@@ -2169,6 +2274,14 @@
 
       /* 这台机器还没选过语言 → 先问一次 */
       if (b && b.first_run) askFirstLang();
+
+      /* 版本号 + 更新状态 */
+      state.version = (b && b.version) || '';
+      if (b && b.update) setUpdateState(b.update);
+      else refreshUpdateUI({ local: state.version });
+      if (settings.update && settings.update.check) {
+        setTimeout(function () { autoUpdateCheck(false); }, 4000);
+      }
 
       /* 恢复上次没保存的草稿 */
       var draft = b && b.draft;

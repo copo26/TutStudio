@@ -91,6 +91,48 @@ python build.py
 
 产物在 `dist/TutStudio.exe`，约 13 MB，单文件、无控制台窗口。
 
+## 自动更新
+
+启动时先读仓库根目录的 `version.json`（GitHub raw 优先，国内走 jsDelivr 兜底）。清单里的
+版本比自己新，就在后台静默下载新的 `TutStudio.exe`，下完按清单里的 `size` 和 `sha256`
+核对；准备好了会弹窗问「现在重启」还是「稍后」。选稍后，就等你关软件时再换，下次打开
+直接是新版。设置里的「启动时检查更新」可以关掉，「检查更新」按钮可以手动查。
+
+换文件发生在进程退出之后：一个小 PowerShell 脚本等主程序真的退出，把旧 exe 改名成
+`TutStudio.exe.bak`，再把新 exe 放进去；选「现在重启」就顺手拉起来。项目文件和设置都
+不在这一步里动，`%APPDATA%\TutStudio\` 原样保留。
+
+### 清单字段
+
+仓库根目录的 `version.json`：
+
+| 字段 | 含义 |
+| --- | --- |
+| `version` | 最新版本号，`主.次.修订` |
+| `date` | 发版日期，`YYYY-MM-DD` |
+| `notes` | 弹窗里显示的一两句更新说明 |
+| `min` | 允许原地升级的最低版本（提示用） |
+| `url` | exe 的直接下载地址（GitHub Release 资产） |
+| `mirror` | 可选的备用下载地址，留空表示不用 |
+| `size` | exe 的字节数 |
+| `sha256` | exe 的 SHA-256（小写） |
+
+### 发一个版本
+
+```bash
+python release.py 1.4.1 "这次改了什么"
+```
+
+这条命令会把 `main.py` 里的 `APP_VERSION` 改掉、打 exe、算好 `size` / `sha256` 并重写
+`version.json`。然后把 `dist/TutStudio.exe` 传成 tag 为 `v1.4.1` 的 GitHub Release 资产，
+提交清单，1.4.0 的用户下次启动就能收到。
+
+jsDelivr 只能镜像仓库里的文件，镜像不了 Release 资产，所以清单有两个源、exe 下载还是走
+GitHub；要国内也快，就把 exe 另存一份（Gitee、对象存储、自己的服务器），地址填进
+`mirror`。
+
+想回退，把程序旁边的 `TutStudio.exe.bak` 改回 `TutStudio.exe` 就行。
+
 ## 快捷键
 
 | 按键 | 作用 |
@@ -120,6 +162,9 @@ ui/vendor/katex/    随包内置的 KaTeX（公式渲染，离线可用）
 assets/             应用图标与示例教程里的照片
 examples/           中英文示例工程与导出成品
 build.py            一键打包
+release.py          改版本号 → 打包 → 写 version.json
+version.json        发出去的版本读的更新清单
+updater.py          查清单、后台下载、退出时换文件
 make_sample.py      重新生成示例项目
 test_api.py         后端自测（输出 ALL PASS）
 screenshots/        本 README 用到的图片
@@ -168,7 +213,9 @@ screenshots/        本 README 用到的图片
 
 `%APPDATA%\TutStudio\` 下有 `config.json`（上次的目录、界面语言、设置项）、
 `draft.json`（自动草稿）、`app.log`（启动与错误日志，超过 512 KB 轮转）。
-全部本地，不联网。
+自动更新还会用到 `update.json`（下了什么、是不是已经就绪）和 `update\` 文件夹
+（新版本先放这儿，退出时才换上去）。
+除了查更新，其它都不联网，全部本地。
 
 ## 许可
 

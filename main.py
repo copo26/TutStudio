@@ -12,9 +12,12 @@ import time
 import traceback
 from pathlib import Path
 
+import updater
+
 APP_NAME = "TutStudio"
 APP_TITLE = "教程文档编辑器"
 APP_TITLES = {"zh": "教程文档编辑器", "en": "Tutorial Editor"}
+APP_VERSION = "1.4.0"
 PROJECT_EXT = ".tutproj"
 
 MSG = {
@@ -105,6 +108,9 @@ class Api:
         # 结构由前端定义，后端只负责原样保存，避免两边字段对不上。
         settings = self.config.get("settings")
         self.settings = settings if isinstance(settings, dict) else {}
+        # 自动更新：查清单、后台下载、退出时换文件都交给 updater
+        self.updater = updater.Updater(APP_VERSION, data_dir(), self._log)
+        self._update_applied = False
 
     # ---------------------------------------------------------- 基础设施
 
@@ -157,8 +163,42 @@ class Api:
             "lang": self.lang,
             "first_run": self.first_run,
             "settings": self.settings,
-            "version": "1.3.0",
+            "version": APP_VERSION,
+            "update": self.updater.snapshot(),
         }
+
+    # ---------------------------------------------------------- 自动更新
+
+    def check_update(self):
+        """查一下有没有新版本；结果里带上清单信息，前端据此决定要不要下载。"""
+        return self.updater.check()
+
+    def download_update(self):
+        """后台下载（立刻返回，进度用 get_update_state 轮询）。"""
+        return self.updater.download()
+
+    def get_update_state(self):
+        return self.updater.snapshot()
+
+    def apply_update(self, restart=False):
+        """换文件要在进程退出后做，所以这里只是把脚本挂上去。"""
+        res = self.updater.apply(launch_after=bool(restart))
+        if res.get("ok"):
+            self._update_applied = True
+        return res
+
+    def restart_for_update(self):
+        """用户点「立刻重启」：挂脚本 → 关窗口（脚本等退出后换文件并重启）。"""
+        res = self.apply_update(True)
+        if not res.get("ok"):
+            return res
+        self.dirty = False
+        try:
+            if self._window:
+                self._window.destroy()
+        except Exception:
+            self._log("destroy failed: " + traceback.format_exc())
+        return res
 
     def set_title(self, title, lang="zh"):
         base = APP_TITLES.get(lang, APP_TITLE)
@@ -216,10 +256,19 @@ class Api:
             except Exception:
                 pass
             return False
+        self._apply_pending_update()
         return True
+
+    def _apply_pending_update(self):
+        """退出前把下好的更新挂上：不重启，下次打开就是新版。"""
+        if self._update_applied:
+            return
+        if self.updater.can_apply():
+            self.apply_update(False)
 
     def force_close(self):
         self.dirty = False
+        self._apply_pending_update()
         try:
             if self._window:
                 self._window.destroy()
