@@ -1,10 +1,10 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "2026-12-05",
-  "notes": "自动更新：启动查新版、后台静默下载、关闭时换上",
+  "notes": "删除小结功能；许可证改为 GPL-3.0",
   "min": "1.0.0",
-  "url": "https://github.com/copo26/TutStudio/releases/download/v1.4.0/TutStudio.exe",
+  "url": "https://github.com/copo26/TutStudio/releases/download/v1.5.0/TutStudio.exe",
   "mirror": "",
-  "size": 13403561,
-  "sha256": "c5fd2b68312f9452ab477f9645ef6f8e62779b50823fb790e6b3269aea0f8222"
+  "size": 13401755,
+  "sha256": "683b441d223bd89396efcda29345479698fa6843ef1aa2c8705aa82d0ffff5f0"
 }

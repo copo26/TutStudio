@@ -155,15 +155,17 @@ assert "1.1" in forced
 assert "01" in render.build_html(one_part, lang="zh")
 print("level detection: ok")
 
-# ---------------------------------------------------------------- 小结 / 水印 / 公式
-# 小结就是带 summary 的步骤
-assert '<aside class="lvl-sum"' in render.build_html(
-    {"v": 3, "nodes": [{"id": "x", "type": "step", "summary": True, "title": "小结", "html": "<p>收尾</p>"}]}
+# ---------------------------------------------------------------- 水印 / 公式
+# 老工程里的小结（type=summary 或 step+summary）现在都按普通步骤渲染
+legacy_sum = render.build_html(
+    {"v": 2, "nodes": [
+        {"id": "x", "type": "summary", "title": "小结", "html": "<p>收尾</p>"},
+        {"id": "y", "type": "step", "summary": True, "title": "旧小结", "html": "<p>收尾二</p>"},
+    ]}
 )
-# 老工程里的 summary 类型也要认
-assert '<aside class="lvl-sum"' in render.build_html(
-    {"v": 2, "nodes": [{"id": "x", "type": "summary", "title": "小结", "html": "<p>收尾</p>"}]}
-)
+assert '<aside class="lvl-sum"' not in legacy_sum, "小结样式应该已经删掉"
+assert legacy_sum.count('<div class="step"') == 2, "老小结要按普通步骤输出"
+
 no_wm = render.build_html(doc, options={"watermark": False})
 assert "TutStudio 制作" not in no_wm and "Made with" not in no_wm
 
@@ -175,7 +177,7 @@ with_math = render.build_html(
 assert "@font-face" in with_math and "data:font/woff2;base64," in with_math
 plain = render.build_html({"v": 2, "nodes": [{"id": "s", "type": "step", "html": "<p>无公式</p>"}]})
 assert "@font-face" not in plain, "没有公式时不该注入 KaTeX 字体"
-print("summary / watermark / katex: ok")
+print("legacy summary / watermark / katex: ok")
 
 # ---------------------------------------------------------------- 老版本文件兼容
 if os.path.exists(OLD_SAMPLE):

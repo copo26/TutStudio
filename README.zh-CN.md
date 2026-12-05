@@ -1,7 +1,13 @@
 # TutStudio
 
-一个写**分步图文教程**的桌面编辑器。教程按「大纲 → 部分 → 步骤（含小结）」组织，
+一个写**分步图文教程**的桌面编辑器。教程按「大纲 → 部分 → 步骤」组织，
 存成一个项目文件，再导出**一个自包含的 HTML 页面**——离线能打开，发给谁都能看。
+
+**[⬇ 下载 TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)** ·
+13 MB，免安装，Windows 10/11
+
+[![下载](https://img.shields.io/badge/download-TutStudio.exe_for_Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
+[![最新版本](https://img.shields.io/github/v/release/copo26/TutStudio?style=for-the-badge)](https://github.com/copo26/TutStudio/releases)
 
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 
@@ -18,9 +24,9 @@
 
 - **三种内容块，层级写死**：大纲（最外层）> 部分 > 步骤。步骤一定在部分里，部分一定在大纲里，
   放错位置会自动补一个空白层，不会出现"步骤挂在大纲下面"这种半坏的结构
-- **小结就是步骤**：在侧栏某一行点一下行尾的 `Σ`，这一步就变成小结；再点一下改回步骤，
-  不用单独管一个"小结"块
-- **自动编号**：大纲显示「第 1 章」，部分 `1.1`，步骤 `01`，小结 `Σ`（不占步骤号）
+- **类型定下就不改**：新建时用 `+ 大纲` / `+ 部分` / `+ 步骤` 选好类型，之后各写各的，
+  不需要在几种块之间来回切
+- **自动编号**：大纲显示「第 1 章」，部分 `1.1`，步骤 `01`，一路连续
 - **大纲可折叠**：侧栏里大纲、部分都能把自己的内容收起来；面板顶部那个箭头一键全折叠 / 全展开
 - **层级自动隐藏**：整篇只有一个大纲时不打印大纲标题，只有一个部分时不打印部分标题；
   导出对话框里只有**一个开关**：自动 / 始终显示
@@ -70,7 +76,10 @@
 
 ## 下载
 
-在 [Releases](../../releases) 页面下载 `TutStudio.exe`，单文件绿色版，不用安装。
+**[⬇ 点这里下载 TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)**
+——点一下就开下，单文件绿色版，不用安装、不要管理员权限。
+
+这个链接永远指向最新一个正式版。想要某个特定版本，去 [Releases](../../releases) 页面挑。
 
 Windows 10/11 自带 Edge WebView2 运行时（界面就画在它上面）。老机器上如果窗口一片空白，
 装一次 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) 即可。
@@ -189,25 +198,20 @@ screenshots/        本 README 用到的图片
     { "id": "n3", "type": "step",    "title": "先认识一下这些元件",
       "html": "<p>这次要用到的东西不多……</p>",
       "images": [],
-      "tip": { "kind": "warn", "text": "接线前请先断电。" },
-      "summary": false },
-    { "id": "n4", "type": "step",    "title": "小结",
-      "html": "<p>从一堆零件到一颗会亮的灯，你已经走完了整条链路。</p>",
-      "summary": true }
+      "tip": { "kind": "warn", "text": "接线前请先断电。" } }
   ]
 }
 ```
 
-`type` 只有 `outline` / `part` / `step` 三种，`summary: true` 表示这一步是小结。
-层级靠位置表达：`outline` 之后的内容归它管，直到下一个 `outline`；`part` 之后的内容
-归这个部分管，直到下一个 `part` 或 `outline`。
+`type` 只有 `outline` / `part` / `step` 三种。层级靠位置表达：`outline` 之后的内容归它管，
+直到下一个 `outline`；`part` 之后的内容归这个部分管，直到下一个 `part` 或 `outline`。
 
 公式在正文里存成 `<span class="math-node" data-tex="…">`，统计图存成
 `<div class="chart-node" data-chart="{…}">`——源文件仍然可读，导出时再重新渲染。
 图片是 base64，所以带截图的工程文件会比较大，也所以它能一个文件到处走。
 
 旧工程照样能打开：v1（只有步骤和大纲）、v2（部分 / 大纲 / 步骤 / 小结）载入时自动升级，
-`section` 变成 `outline`，`summary` 变成小结步骤。
+`section` 变成 `outline`，老的小结自动降级成普通步骤——内容都在，只是不再有小结这种块。
 
 ## 数据放在哪
 
@@ -219,4 +223,6 @@ screenshots/        本 README 用到的图片
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+GPL-3.0，见 [LICENSE](LICENSE)。你可以自由使用、修改、分发，改过的版本也要同样开源。
+
+Copyright (C) 2026 copo26

@@ -17,7 +17,7 @@ import updater
 APP_NAME = "TutStudio"
 APP_TITLE = "教程文档编辑器"
 APP_TITLES = {"zh": "教程文档编辑器", "en": "Tutorial Editor"}
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 PROJECT_EXT = ".tutproj"
 
 MSG = {

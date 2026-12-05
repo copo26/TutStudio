@@ -144,8 +144,8 @@ def chart(kind, items, caption):
     )
 
 
-def node(nid, ntype, title, html="", tip=None, summary=False):
-    """一个内容块。outline / part 只有标题；step 有正文；summary=True 时是"小结步骤"。"""
+def node(nid, ntype, title, html="", tip=None):
+    """一个内容块。outline / part 只有标题；step 有正文。"""
     return {
         "id": nid,
         "type": ntype,
@@ -153,7 +153,6 @@ def node(nid, ntype, title, html="", tip=None, summary=False):
         "html": html,
         "images": [],
         "tip": tip or {"kind": "", "text": ""},
-        "summary": bool(summary),
     }
 
 
@@ -260,10 +259,9 @@ def build_zh():
             {"kind": "note", "text": "上传一直失败？先换根数据线（很多线只能充电）、确认端口没被占用，再重新插拔一次。"},
         ),
         node(
-            "n7", "step", "小结",
+            "n7", "step", "收个尾",
             "<p>到这一步，你已经完成了一次完整的硬件实验：认元件、算参数、接线、写代码、上传。"
             "下次可以试试把 <code>delay()</code> 改成渐变，做一段呼吸灯效果。</p>",
-            summary=True,
         ),
         node("o2", "outline", "再往前走一步"),
         node("p3", "part", "让它更好玩"),
@@ -338,10 +336,9 @@ def build_en():
             "  digitalWrite(13, LOW);\n  delay(500);\n}</code></pre>",
             {"kind": "note", "text": "If nothing happens, check the board and port selection."},
         ),
-        node("n4", "step", "Summary",
+        node("n4", "step", "Wrap-up",
             "<p>You just went through a full hardware loop: parts, maths, wiring, code, upload. "
-            "Next stop: swap <code>digitalWrite</code> for <code>analogWrite</code> and make it breathe.</p>",
-            summary=True),
+            "Next stop: swap <code>digitalWrite</code> for <code>analogWrite</code> and make it breathe.</p>"),
         node("o2", "outline", "Going further"),
         node("p3", "part", "Make it breathe"),
         node(

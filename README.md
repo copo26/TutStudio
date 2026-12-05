@@ -1,8 +1,14 @@
 # TutStudio
 
 A lightweight desktop editor for writing **step-by-step tutorials** with screenshots.
-Structure the tutorial as *chapter → part → step → summary*, save it as a project file,
+Structure the tutorial as *chapter → part → step*, save it as a project file,
 and export **one self-contained HTML page** that works offline and looks good on any screen.
+
+**[⬇ Download TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)** ·
+13 MB, no installer, Windows 10/11
+
+[![Download](https://img.shields.io/badge/download-TutStudio.exe_for_Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
+[![Latest release](https://img.shields.io/github/v/release/copo26/TutStudio?style=for-the-badge)](https://github.com/copo26/TutStudio/releases)
 
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 
@@ -22,10 +28,9 @@ layout take care of itself.
 - **Three block types, strict nesting** — *chapter* (大纲) > *part* > *step*. A step always
   lives inside a part, and a part always inside a chapter; if something would land one level
   off, a blank level is filled in automatically
-- **A summary is just a step** — click the `Σ` at the end of a sidebar row and that step
-  becomes the closing summary; click again to turn it back. No separate summary block
-- **Automatic numbering** — chapters get「第 1 章」/ `Chapter 1`, parts `1.1`, steps `01`,
-  summaries `Σ` (a summary never consumes a step number)
+- **A block keeps its type** — you pick *chapter* / *part* / *step* when you add it
+  (`+ Chapter` / `+ Part` / `+ Step`); there is no type switch to fiddle with afterwards
+- **Automatic numbering** — chapters get「第 1 章」/ `Chapter 1`, parts `1.1`, steps `01`, in one run
 - **Collapsible outline** — chapters and parts fold their contents in the sidebar;
   the arrow at the top of the panel folds or expands everything at once
 - **Heading levels hide themselves on export** — the chapter level is skipped when the
@@ -82,8 +87,11 @@ The first launch asks for the language:
 
 ## Download
 
-Grab `TutStudio.exe` from the [Releases](../../releases) page. It is a single portable
-file — no installer, no admin rights.
+**[⬇ Download TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)**
+— one click starts the download, no installer, no admin rights.
+
+That link always points at the newest published release. If you want a specific build,
+pick it from the [Releases](../../releases) page instead.
 
 Windows 10/11 ships with the Edge WebView2 runtime that TutStudio draws its UI in.
 If the window stays blank on an older machine, install
@@ -208,16 +216,12 @@ screenshots/         images used by this README
     { "id": "n3", "type": "step",    "title": "Look at what is in the box",
       "html": "<p>You only need a few things…</p>",
       "images": [],
-      "tip": { "kind": "warn", "text": "Disconnect the USB cable first." },
-      "summary": false },
-    { "id": "n4", "type": "step",    "title": "Summary",
-      "html": "<p>You just went from a pile of parts to a glowing LED.</p>",
-      "summary": true }
+      "tip": { "kind": "warn", "text": "Disconnect the USB cable first." } }
   ]
 }
 ```
 
-`type` is one of `outline` / `part` / `step`; `summary: true` marks a step as a summary.
+`type` is one of `outline` / `part` / `step`.
 The nesting is positional: everything after an `outline` belongs to it until the next
 `outline`, and everything after a `part` belongs to that part until the next `part` or
 `outline`.
@@ -229,7 +233,8 @@ with screenshots can look large, and why it stays portable.
 
 Older projects still open: version 1 (`step` / `section`) and version 2
 (`part` / `section` / `step` / `summary`) are migrated on load — `section` becomes
-`outline`, and `summary` becomes a summary step.
+`outline`, and an old summary is demoted to an ordinary step. The content is kept,
+the block type is gone.
 
 ## Where data lives
 
@@ -241,4 +246,7 @@ Nothing is sent anywhere; the app is fully offline apart from the update check.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GPL-3.0 — see [LICENSE](LICENSE). Free to use, modify and redistribute; modified
+versions must stay open under the same licence.
+
+Copyright (C) 2026 copo26

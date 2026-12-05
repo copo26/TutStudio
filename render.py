@@ -9,7 +9,7 @@
    导出的文件不会因为粘贴了外部网页而带上可执行脚本。
 3. **一份数据两种用途**：导出文件与编辑器内的"预览"共用同一套渲染，
    保证所见即所得。
-4. **层级自适应**：文档支持 部分 / 大纲 / 步骤 / 小结 四种内容块。
+4. **层级自适应**：文档支持 大纲 / 部分 / 步骤 三种内容块。
    只有一个"部分"或只有一个"大纲"时，该层标题自动隐藏（可用导出选项强制显示/隐藏），
    因为孤零零一个标题层只会让读者多翻一次页。
 
@@ -159,8 +159,6 @@ CSS = r"""
   --brand-ink:#ffffff;
   --warn:#b06000;
   --warn-soft:#fff5e6;
-  --sum:#8a6d3b;
-  --sum-soft:#fbf6ec;
   --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.14);
 }
 @media (prefers-color-scheme: dark){
@@ -177,8 +175,6 @@ CSS = r"""
     --brand-ink:#062522;
     --warn:#f5b544;
     --warn-soft:#241c0c;
-    --sum:#d9bd8a;
-    --sum-soft:#221d14;
     --shadow:none;
   }
 }
@@ -252,7 +248,7 @@ body.bg-custom .toc{padding-top:34px}
 .step-no{flex:0 0 auto;width:34px;height:34px;border-radius:10px;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-size:13px;font-weight:800;letter-spacing:.2px;font-variant-numeric:tabular-nums}
 .step-head h3{font-size:20px;line-height:1.4;margin:0;font-weight:700;letter-spacing:-.2px}
 
-/* 正文排版（步骤与小结共用） */
+/* 正文排版（步骤正文） */
 .step-body{color:var(--ink-2);font-size:15.5px}
 .step-body p{margin:0 0 13px}
 .step-body p:last-child{margin-bottom:0}
@@ -310,20 +306,6 @@ figure.shot figcaption{font-size:12.8px;color:var(--muted);text-align:center;mar
 .tip.warn{background:var(--warn-soft);border-left-color:var(--warn)}
 .tip.warn .lb{color:var(--warn)}
 
-/* ── 小结 ── */
-.lvl-sum{
-  margin:34px 0 8px;padding:20px 24px;
-  background:var(--sum-soft);border:1px solid color-mix(in srgb,var(--sum) 22%,transparent);
-  border-radius:14px;scroll-margin-top:24px;
-}
-.lvl-sum .sum-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.lvl-sum .sum-badge{
-  width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
-  background:var(--sum);color:#fff;font-size:13px;font-weight:800;flex:0 0 auto;
-}
-.lvl-sum h4{margin:0;font-size:14px;letter-spacing:1px;text-transform:uppercase;color:var(--sum);font-weight:800}
-.lvl-sum .step-body{font-size:15px}
-
 /* 页脚 */
 footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 footer .brand{color:var(--brand);font-weight:700}
@@ -341,7 +323,7 @@ footer .only-right{justify-content:flex-end}
   body.bg-custom .main{background:none;box-shadow:none;margin:0;padding:0;border-radius:0}
   .wrap{display:block;max-width:none;padding:0}
   .main{padding:0}
-  .step,.section,.lvl-outline,.lvl-part,.lvl-sum{break-inside:avoid}
+  .step,.section,.lvl-outline,.lvl-part{break-inside:avoid}
   .cover img,figure.shot img,.chart-node{box-shadow:none}
   a{color:inherit}
   @page{margin:16mm}
@@ -383,7 +365,6 @@ _STRINGS = {
         "outline_untitled": "未命名大纲",
         "part_untitled": "未命名部分",
         "step": "第 %d 步",
-        "summary": "小结",
         "by": "作者 · ",
         "ver": "版本 · ",
         "steps": "共 %d 步",
@@ -401,7 +382,6 @@ _STRINGS = {
         "outline_untitled": "Untitled chapter",
         "part_untitled": "Untitled part",
         "step": "Step %d",
-        "summary": "Summary",
         "by": "By ",
         "ver": "Version ",
         "steps": "%d steps",
@@ -558,7 +538,7 @@ def build_html(doc, preview=False, lang="zh", options=None):
 
     toc = []
     body = []
-    step_idx = 0        # 步骤全局序号（始终连续，小结不占号）
+    step_idx = 0        # 步骤全局序号（始终连续）
     outline_idx = 0     # 大纲序号
     part_idx = 0        # 部分序号（全篇累计）
     part_in_outline = 0  # 当前大纲里的第几个部分，用来拼 "1.2"
@@ -566,10 +546,11 @@ def build_html(doc, preview=False, lang="zh", options=None):
     for node in nodes:
         nid = esc(node.get("id") or "")
         ntype = node.get("type") or "step"
-        # 兼容老工程：v1/v2 的 section 就是现在的大纲，summary 就是小结步骤
+        # 兼容老工程：v1/v2 的 section 就是现在的大纲，老的 summary 类型当普通步骤
         if ntype == "section":
             ntype = "outline"
-        is_summary = ntype == "summary" or (ntype == "step" and bool(node.get("summary")))
+        if ntype == "summary":
+            ntype = "step"
         ntitle = (node.get("title") or "").strip()
         rich = sanitize_rich(node.get("html") or "")
 
@@ -614,20 +595,6 @@ def build_html(doc, preview=False, lang="zh", options=None):
                 + '<span class="lv-kicker">' + kicker + "</span>"
                 + "<h3>" + esc(heading) + "</h3>"
                 + "</section>"
-            )
-            continue
-
-        # ── 小结：其实是带 summary 标记的步骤
-        if is_summary:
-            heading = ntitle or S["summary"]
-            inner = ('<div class="step-body">' + rich + "</div>") if rich else ""
-            body.append(
-                '<aside class="lvl-sum" id="' + nid + '">'
-                + '<div class="sum-head"><span class="sum-badge">Σ</span><h4>'
-                + esc(heading) + "</h4></div>"
-                + inner
-                + _render_tip(node.get("tip"), lang)
-                + "</aside>"
             )
             continue
 

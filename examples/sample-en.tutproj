@@ -16,8 +16,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "p1",
@@ -28,8 +27,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n1",
@@ -40,8 +38,7 @@
    "tip": {
     "kind": "warn",
     "text": "Always unplug the USB cable before rewiring."
-   },
-   "summary": false
+   }
   },
   {
    "id": "p2",
@@ -52,8 +49,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n2",
@@ -64,8 +60,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n3",
@@ -76,20 +71,18 @@
    "tip": {
     "kind": "note",
     "text": "If nothing happens, check the board and port selection."
-   },
-   "summary": false
+   }
   },
   {
    "id": "n4",
    "type": "step",
-   "title": "Summary",
+   "title": "Wrap-up",
    "html": "<p>You just went through a full hardware loop: parts, maths, wiring, code, upload. Next stop: swap <code>digitalWrite</code> for <code>analogWrite</code> and make it breathe.</p>",
    "images": [],
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": true
+   }
   },
   {
    "id": "o2",
@@ -100,8 +93,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "p3",
@@ -112,8 +104,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n5",
@@ -124,8 +115,7 @@
    "tip": {
     "kind": "warn",
     "text": "PWM on pin 13 is uneven on some boards; pin 9 is smoother."
-   },
-   "summary": false
+   }
   }
  ]
 }

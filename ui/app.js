@@ -116,15 +116,14 @@
   /*
    * 文档结构（v3）：
    *   { v, title, subtitle, author, version, date, cover, nodes:[node] }
-   * node: { id, type, title, html, images[], tip:{kind,text}, summary }
+   * node: { id, type, title, html, images[], tip:{kind,text} }
    *
    * type 从外到内只有三种：
    *   outline  大纲   —— 最外层，只有标题
    *   part     部分   —— 大纲里面的一层，只有标题
    *   step     步骤   —— 正文主体，带序号
    *
-   * 小结不是独立类型：它就是 step 把 summary 置为 true。
-   * 所以"把步骤改成小结"只是一次属性切换（见检查器里的 seg 按钮）。
+   * 没有"小结"这种类型，也不能把已有内容块改成别的类型：类型在新建时定下。
    */
   var NODE_TYPES = ['outline', 'part', 'step'];
 
@@ -145,11 +144,10 @@
     step: 'node.untitled'
   };
 
-  /** 列表里显示的名字：没写标题时用类型的默认文案（小结单独一句） */
+  /** 列表里显示的名字：没写标题时用类型的默认文案 */
   function displayTitle(n) {
     var t = (n.title || '').trim();
     if (t) return t;
-    if (n.summary) return TT.t('node.untitledSummary');
     return TT.t(UNTITLED[n.type] || 'node.untitled');
   }
 
@@ -165,7 +163,7 @@
     version: ''       /* 软件自己的版本号，后端 bootstrap 给的 */
   };
 
-  /** 该类型是否有正文（只有步骤有，小结也是步骤） */
+  /** 该类型是否有正文（只有步骤有） */
   function hasBody(type) {
     return type === 'step';
   }
@@ -178,8 +176,7 @@
       title: '',
       html: '',
       images: [],
-      tip: { kind: '', text: '' },
-      summary: false
+      tip: { kind: '', text: '' }
     };
   }
 
@@ -194,7 +191,7 @@
   }
 
   /* ────────────── 结构约束 ──────────────
-   * 只有一种合法形状：大纲 > 部分 > 步骤（小结也是步骤）。
+   * 只有一种合法形状：大纲 > 部分 > 步骤。
    * 任何改动之后都过一遍 sanitize()，不够层级就补一个空白的，
    * 免得出现"步骤挂在大纲下面""部分跑到最外面"这种半坏不坏的状态。
    */
@@ -259,7 +256,7 @@
    * 老版本也能打开：
    *   v1 有 step / section
    *   v2 有 part / section / step / summary
-   * 迁移规则：section → outline，summary → 小结步骤（step + summary:true）。
+   * 迁移规则：section → outline，老的 summary 类型 → 普通步骤。
    */
   function normalize(raw) {
     var d = Object.assign(
@@ -271,14 +268,14 @@
     d.nodes = d.nodes.map(function (n) {
       if (typeof n === 'string') n = { title: n, html: '' };
       var o = Object.assign(
-        { id: uid(), type: 'step', title: '', html: '', images: [], tip: { kind: '', text: '' }, summary: false },
+        { id: uid(), type: 'step', title: '', html: '', images: [], tip: { kind: '', text: '' } },
         n || {}
       );
       if (o.type === 'section') o.type = 'outline';
-      if (o.type === 'summary') { o.type = 'step'; o.summary = true; }
+      /* 老工程里的小结：统一还原成普通步骤 */
+      if (o.type === 'summary') o.type = 'step';
       if (NODE_TYPES.indexOf(o.type) < 0) o.type = 'step';
-      /* 只有步骤能是小结 */
-      o.summary = !!o.summary && o.type === 'step';
+      delete o.summary;
       if (!o.id) o.id = uid();
       if (typeof o.html !== 'string') o.html = '';
       if (!Array.isArray(o.images)) o.images = [];
@@ -310,7 +307,6 @@
    *   大纲 I / II …（罗马数字）
    *   部分 1.1 / 1.2 …（"大纲序号.大纲里的第几个"；没有大纲时退化为 01）
    *   步骤 01 / 02 …（全篇连续）
-   *   小结 Σ（不占步骤号）
    */
   function numbering(doc) {
     var out = {};
@@ -324,8 +320,6 @@
         pi++;
         pInOutline++;
         out[n.id] = { label: oi ? (oi + '.' + pInOutline) : String(pi).padStart(2, '0'), n: pi };
-      } else if (n.summary) {
-        out[n.id] = { label: 'Σ', n: 0 };
       } else {
         st++;
         out[n.id] = { label: String(st).padStart(2, '0'), n: st };
@@ -553,7 +547,6 @@
 
       var cls = 'node-item d' + depth;
       if (TYPE_CLASS[n.type]) cls += ' ' + TYPE_CLASS[n.type];
-      if (n.summary) cls += ' summary';
       if (n.id === state.selected) cls += ' on';
 
       var label = displayTitle(n);
@@ -578,10 +571,6 @@
             '<div class="node-label">' + esc(label) + '</div>' +
             '<div class="node-sub">' + esc(sub) + '</div>' +
           '</div>' +
-          (n.type === 'step'
-            ? '<button class="node-sum' + (n.summary ? ' on' : '') + '" data-sum="' + n.id +
-              '" title="' + esc(TT.t(n.summary ? 'node.toStep.tip' : 'node.toSummary.tip')) + '">Σ</button>'
-            : '') +
           '<button class="node-del" data-del="' + n.id + '" title="' + esc(TT.t('node.delete.tip')) + '">×</button>' +
         '</div>'
       );
@@ -612,12 +601,12 @@
     renderList();
   }
 
-  /** 左下角统计：步骤数与字数（小结不计入步骤数） */
+  /** 左下角统计：步骤数与字数 */
   function updateStats() {
     if (!state.doc) return;
     var steps = 0, words = 0;
     state.doc.nodes.forEach(function (n) {
-      if (n.type === 'step' && !n.summary) steps++;
+      if (n.type === 'step') steps++;
       words += textOf(n.html).replace(/\s/g, '').length + (n.title || '').trim().length;
     });
     var cnt = $('#nodeCount');
@@ -636,7 +625,7 @@
     if (hasBody(n.type)) n.html = $('#richBody').innerHTML;
   }
 
-  /** 左上角的序号徽标：大纲=罗马数字，部分=1.1，小结=Σ，步骤=01 */
+  /** 左上角的序号徽标：大纲=罗马数字，部分=1.1，步骤=01 */
   function updateBadge() {
     var n = currentNode(), badge = $('#stepBadge');
     if (!badge) return;
@@ -646,7 +635,6 @@
     badge.className = 'step-badge';
     if (n.type === 'outline') badge.classList.add('outline-badge');
     else if (n.type === 'part') badge.classList.add('part-badge');
-    else if (n.summary) badge.classList.add('sum-badge');
     badge.textContent = info.label;
   }
 
@@ -930,7 +918,6 @@
     n.html = '';
     n.images = [];
     n.tip = { kind: '', text: '' };
-    n.summary = false;
   }
 
   function deleteNode(id) {
@@ -1038,21 +1025,6 @@
     renderInspector();
     updateStatus();
     toast(TT.t('toast.duplicated'));
-  }
-
-  /** 步骤 ↔ 小结：把这一步标记成小结，或者改回来 */
-  function toggleSummary(id) {
-    var idx = nodeIndex(id);
-    if (idx < 0) return;
-    var n = state.doc.nodes[idx];
-    if (n.type !== 'step') return;
-    syncEditorToDoc();
-    n.summary = !n.summary;
-    markDirty();
-    loadNodeIntoEditor();
-    renderList();
-    renderInspector();
-    toast(TT.t(n.summary ? 'toast.markedSummary' : 'toast.markedStep'));
   }
 
   /* ── 脏标记与自动保存 ── */
@@ -1869,8 +1841,6 @@
       if (fold) { e.stopPropagation(); toggleFold(fold.getAttribute('data-fold')); return; }
       var del = e.target.closest('[data-del]');
       if (del) { e.stopPropagation(); deleteNode(del.getAttribute('data-del')); return; }
-      var sum = e.target.closest('[data-sum]');
-      if (sum) { e.stopPropagation(); toggleSummary(sum.getAttribute('data-sum')); return; }
       var item = e.target.closest('.node-item');
       if (item) selectNode(item.dataset.id);
     });
@@ -1925,7 +1895,7 @@
       updateBadge();
     });
 
-    /* ── 添加内容块：步骤 / 部分 / 大纲（小结由步骤切换而来） ── */
+    /* ── 添加内容块：步骤 / 部分 / 大纲 ── */
     $('#btnAddStep').onclick = function () { addNode('step'); };
     $('#btnAddPart').onclick = function () { addNode('part'); };
     $('#btnAddOutline').onclick = function () { addNode('outline'); };

@@ -16,8 +16,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "p1",
@@ -28,8 +27,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n1",
@@ -40,8 +38,7 @@
    "tip": {
     "kind": "tip",
     "text": "LED 分正负极：长脚（正极）接电阻，短脚接 GND，接反了不会亮，但也不会烧坏。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "n2",
@@ -52,8 +49,7 @@
    "tip": {
     "kind": "note",
     "text": "插拔元件时扶着板子，别把面板撬起来。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "p2",
@@ -64,8 +60,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n3",
@@ -76,8 +71,7 @@
    "tip": {
     "kind": "warn",
     "text": "不要跳过电阻直接把 LED 接到 5V 和 GND，灯珠会瞬间烧毁，甚至烫到手。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "n4",
@@ -88,8 +82,7 @@
    "tip": {
     "kind": "tip",
     "text": "LED 亮度对电流很敏感，20mA 和 13mA 肉眼看差别其实不大。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "n5",
@@ -100,8 +93,7 @@
    "tip": {
     "kind": "tip",
     "text": "IDE 没装的话去 arduino.cc 下载，装好后第一次要选对开发板型号和串口号。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "n6",
@@ -112,20 +104,18 @@
    "tip": {
     "kind": "note",
     "text": "上传一直失败？先换根数据线（很多线只能充电）、确认端口没被占用，再重新插拔一次。"
-   },
-   "summary": false
+   }
   },
   {
    "id": "n7",
    "type": "step",
-   "title": "小结",
+   "title": "收个尾",
    "html": "<p>到这一步，你已经完成了一次完整的硬件实验：认元件、算参数、接线、写代码、上传。下次可以试试把 <code>delay()</code> 改成渐变，做一段呼吸灯效果。</p>",
    "images": [],
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": true
+   }
   },
   {
    "id": "o2",
@@ -136,8 +126,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "p3",
@@ -148,8 +137,7 @@
    "tip": {
     "kind": "",
     "text": ""
-   },
-   "summary": false
+   }
   },
   {
    "id": "n8",
@@ -160,8 +148,7 @@
    "tip": {
     "kind": "warn",
     "text": "13 号引脚在某些板子上 PWM 表现不稳定，改接 9 号脚会更顺滑。"
-   },
-   "summary": false
+   }
   }
  ]
 }
