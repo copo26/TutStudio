@@ -13,6 +13,10 @@
 
 ![TutStudio 编辑器](screenshots/editor-zh.png)
 
+## 注意
+
+该项目大部分由 AI 制作。使用中遇到问题欢迎开 issue。
+
 ## 为什么做这个
 
 写硬件或软件教程时，截图一多，文档排版就开始乱。TutStudio 把结构固定下来——大纲、

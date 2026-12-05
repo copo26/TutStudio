@@ -14,6 +14,10 @@ and export **one self-contained HTML page** that works offline and looks good on
 
 ![TutStudio editor](screenshots/editor-en.png)
 
+## Notice
+
+The majority of this project was created by AI. Issues are welcome.
+
 ## Why
 
 Writing a hardware or software tutorial usually ends up as a pile of screenshots in a
