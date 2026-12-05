@@ -700,6 +700,21 @@
     $('#fVersion').value = d.version || '';
     $('#fDate').value = d.date || '';
     renderCover();
+    renderTipBlock();
+  }
+
+  /* 提示框：只对步骤有意义（导出时只有步骤会把 tip 印出来） */
+  function renderTipBlock() {
+    var box = $('#tipBlock');
+    if (!box) return;
+    var n = currentNode();
+    var usable = !!(n && n.type === 'step');
+    box.hidden = !usable;
+    if (!usable) return;
+    var kind = (n.tip && n.tip.kind) || '';
+    $('#fTipKind').value = kind;
+    $('#fTipText').value = kind ? ((n.tip && n.tip.text) || '') : '';
+    $('#fTipText').disabled = !kind;
   }
 
   function renderCover() {
@@ -2062,6 +2077,31 @@
       renderCover();
       markDirty();
     };
+
+    /* ── 检查器：提示框（跟着选中的步骤走） ── */
+    $('#fTipKind').addEventListener('change', function () {
+      var n = currentNode();
+      if (!n || n.type !== 'step') return;
+      n.tip = n.tip || { kind: '', text: '' };
+      n.tip.kind = this.value;
+      if (!this.value) {
+        n.tip.text = '';
+        $('#fTipText').value = '';
+      }
+      $('#fTipText').disabled = !this.value;
+      markDirty();
+    });
+    $('#fTipText').addEventListener('input', function () {
+      var n = currentNode();
+      if (!n || n.type !== 'step') return;
+      n.tip = n.tip || { kind: '', text: '' };
+      if (!n.tip.kind) {                       /* 直接写完内容也算选了"提示" */
+        n.tip.kind = 'tip';
+        $('#fTipKind').value = 'tip';
+      }
+      n.tip.text = this.value;
+      markDirty();
+    });
 
     /* ── 内容块操作：只在侧栏和快捷键里，右栏不再放这些控件 ── */
     document.addEventListener('keydown', function (e) {

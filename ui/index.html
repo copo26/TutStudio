@@ -254,6 +254,22 @@
         </div>
       </section>
 
+      <!-- 提示框：只对步骤有效，导出时跟在正文后面变成一条色块 -->
+      <section class="insp-block" id="tipBlock" hidden>
+        <h4 data-i18n="insp.callout">提示框</h4>
+        <label class="field"><span data-i18n="insp.calloutKind">类型</span>
+          <select id="fTipKind">
+            <option value="" data-i18n="insp.calloutNone">不需要</option>
+            <option value="tip" data-i18n="insp.calloutTip">提示</option>
+            <option value="note" data-i18n="insp.calloutNote">说明</option>
+            <option value="warn" data-i18n="insp.calloutWarn">注意</option>
+          </select></label>
+        <label class="field"><span data-i18n="insp.calloutText">提示内容</span>
+          <textarea id="fTipText" rows="3" data-i18n-ph="insp.calloutText.ph"
+                    placeholder="给读者的一句提醒，比如：接线前请先断电。"></textarea></label>
+        <p class="form-hint" data-i18n="insp.callout.hint">这一条会印在本次步骤的正文后面。</p>
+      </section>
+
       <section class="insp-block hint-block">
         <h4 data-i18n="insp.keys">快捷键</h4>
         <ul class="keys">
