@@ -12,16 +12,18 @@ and export **one self-contained HTML page** that works offline and looks good on
 
 Writing a hardware or software tutorial usually ends up as a pile of screenshots in a
 document, and the layout breaks every time you paste something. TutStudio fixes the
-structure — chapters, parts, steps, callouts — so you write the content and let the
+structure — chapters, parts, steps — so you write the content and let the
 layout take care of itself.
 
 ## Features
 
 **Structuring the tutorial**
 
-- **Three block types** — *chapter* (大纲, outermost), *part* (inside a chapter) and *step*.
-  A **summary is just a step**: flip one button in the inspector and a step becomes a
-  closing summary (and back again). There is no separate summary block to manage
+- **Three block types, strict nesting** — *chapter* (大纲) > *part* > *step*. A step always
+  lives inside a part, and a part always inside a chapter; if something would land one level
+  off, a blank level is filled in automatically
+- **A summary is just a step** — click the `Σ` at the end of a sidebar row and that step
+  becomes the closing summary; click again to turn it back. No separate summary block
 - **Automatic numbering** — chapters get「第 1 章」/ `Chapter 1`, parts `1.1`, steps `01`,
   summaries `Σ` (a summary never consumes a step number)
 - **Collapsible outline** — chapters and parts fold their contents in the sidebar;
@@ -29,7 +31,9 @@ layout take care of itself.
 - **Heading levels hide themselves on export** — the chapter level is skipped when the
   tutorial has only one chapter, the part level when there is only one part.
   The export dialog has a single switch: *Auto* or *Always show*
-- **Everything reorderable** — move blocks up/down, duplicate, delete, drag to sort
+- **Block actions live in the sidebar** — `×` deletes a block (a part or chapter takes its
+  contents with it), drag to reorder within a level, `Alt`+`↑`/`↓` to move,
+  `Ctrl+D` to duplicate, `Delete` to delete
 
 **Writing the content**
 
@@ -40,7 +44,6 @@ layout take care of itself.
   fonts inlined into the export. Double-click a formula to edit it again
 - **Charts** — bar / line / pie / donut drawn as plain SVG, no library, no network.
   Type the data as `label, value` lines and watch the preview update
-- **Callouts** — tip / note / warning boxes attached to any block
 - **Document metadata** — title, one-line summary, author, version, date, cover image
 
 **Exporting**
@@ -113,6 +116,9 @@ The output lands in `dist/TutStudio.exe` (about 13 MB, `--onefile`, no console w
 | `Ctrl+E` | Export dialog |
 | `Ctrl+,` | Settings |
 | `Ctrl+V` | Paste text or a screenshot into the body |
+| `Alt`+`↑` / `Alt`+`↓` | Move the current block up / down, within its own level |
+| `Ctrl+D` | Duplicate the current block (a part or chapter comes with its contents) |
+| `Delete` | Delete the current block |
 
 ## Project layout
 

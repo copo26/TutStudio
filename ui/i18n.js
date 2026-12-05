@@ -63,6 +63,8 @@
       'node.summarySub': '一段总结文字',
       'node.noBody': '还没有正文',
       'node.delete.tip': '删除',
+      'node.toSummary.tip': '改成本篇小结（不占步骤号）',
+      'node.toStep.tip': '改回普通步骤',
       'node.fold.tip': '收起这一层',
       'node.unfold.tip': '展开这一层',
 
@@ -225,6 +227,8 @@
       'toast.deleted': '已删除',
       'toast.clearedBlank': '唯一的大纲/部分删不掉，已清空为空白',
       'toast.duplicated': '已复制一份',
+      'toast.markedSummary': '这一步已改为小结',
+      'toast.markedStep': '已改回普通步骤',
       'toast.images': '已插入 {n} 张图片',
       'toast.saveOk': '项目已保存',
       'toast.saveAsOk': '已另存为项目文件',
@@ -251,6 +255,8 @@
       /* —— 各类确认框 —— */
       'dlg.del.title': '删除内容块',
       'dlg.del.body': '确定删除「{name}」吗？删除后无法恢复。',
+      'dlg.del.bodyBlock': '删除「{name}」连同里面的 {n} 个内容块？删除后无法恢复。',
+      'dlg.del.btn': '删除',
       'dlg.clear.title': '清空内容块',
       'dlg.clear.body.outline': '「{name}」是整篇唯一的大纲，删掉就没有章节了，所以只会把它清空成空白大纲。确定清空吗？',
       'dlg.clear.body.part': '「{name}」是整篇唯一的部分，删掉就没有小节了，所以只会把它清空成空白部分。确定清空吗？',
@@ -314,6 +320,8 @@
       'node.summarySub': 'A closing paragraph',
       'node.noBody': 'No content yet',
       'node.delete.tip': 'Delete',
+      'node.toSummary.tip': 'Turn into the summary of this tutorial (takes no step number)',
+      'node.toStep.tip': 'Turn back into a normal step',
       'node.fold.tip': 'Collapse this level',
       'node.unfold.tip': 'Expand this level',
 
@@ -465,6 +473,8 @@
       'toast.deleted': 'Deleted',
       'toast.clearedBlank': 'The only chapter / part cannot be removed — cleared it instead',
       'toast.duplicated': 'Duplicated',
+      'toast.markedSummary': 'This step is now the summary',
+      'toast.markedStep': 'Back to a normal step',
       'toast.images': '{n} image(s) inserted',
       'toast.saveOk': 'Project saved',
       'toast.saveAsOk': 'Saved as a new project file',
@@ -490,6 +500,8 @@
 
       'dlg.del.title': 'Delete block',
       'dlg.del.body': 'Delete “{name}”? This cannot be undone.',
+      'dlg.del.bodyBlock': 'Delete “{name}” together with the {n} blocks inside it? This cannot be undone.',
+      'dlg.del.btn': 'Delete',
       'dlg.clear.title': 'Clear block',
       'dlg.clear.body.outline': '“{name}” is the only chapter in the tutorial — deleting it would leave no chapter at all, so it will just be cleared to a blank chapter. Clear it?',
       'dlg.clear.body.part': '“{name}” is the only part in the tutorial — deleting it would leave no part at all, so it will just be cleared to a blank part. Clear it?',

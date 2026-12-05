@@ -24,3 +24,9 @@ desktop.ini
 # 临时文件
 *.log
 *.tmp
+
+# 临时截图页 / 验证图
+ui/_*.html
+screenshots/_*.png
+verify/
+

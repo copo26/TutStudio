@@ -157,7 +157,7 @@ class Api:
             "lang": self.lang,
             "first_run": self.first_run,
             "settings": self.settings,
-            "version": "1.2.1",
+            "version": "1.3.0",
         }
 
     def set_title(self, title, lang="zh"):

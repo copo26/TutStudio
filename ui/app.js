@@ -184,12 +184,73 @@
 
   /** 全新文档：默认带一个大纲和一个部分，直接可以往里写步骤 */
   function newDoc() {
-    return {
+    return sanitize({
       v: 3,
       title: '', subtitle: '', author: '', version: '1.0',
       date: today(), cover: '',
-      nodes: [blankNode('outline'), blankNode('part')]
-    };
+      nodes: []
+    });
+  }
+
+  /* ────────────── 结构约束 ──────────────
+   * 只有一种合法形状：大纲 > 部分 > 步骤（小结也是步骤）。
+   * 任何改动之后都过一遍 sanitize()，不够层级就补一个空白的，
+   * 免得出现"步骤挂在大纲下面""部分跑到最外面"这种半坏不坏的状态。
+   */
+
+  /** 该节点所在位置的父节点下标；没有返回 -1 */
+  function parentIndexOf(nodes, idx, type) {
+    for (var i = idx; i >= 0; i--) {
+      var t = nodes[i].type;
+      if (t === type) return i;
+      if (t === 'outline') return -1;   /* 越过大纲还没遇到，说明这一层没有父 */
+    }
+    return -1;
+  }
+
+  /** 节点连同它的从属内容：[start, end) */
+  function blockRange(nodes, idx) {
+    if (idx < 0) return [0, 0];
+    var d = depthOf(nodes[idx]);
+    var end = idx + 1;
+    while (end < nodes.length && depthOf(nodes[end]) > d) end++;
+    return [idx, end];
+  }
+
+  /** 把结构修成 大纲 > 部分 > 步骤，缺哪层补哪层（就地插空白的） */
+  function sanitize(doc) {
+    var src = (doc && doc.nodes) || [];
+    var out = [];
+    var curOutline = null, curPart = null;
+
+    src.forEach(function (n) {
+      if (!n) return;
+      if (n.type === 'outline') {
+        curOutline = n; curPart = null;
+        out.push(n);
+        return;
+      }
+      if (n.type === 'part') {
+        if (!curOutline) { curOutline = blankNode('outline'); out.push(curOutline); }
+        curPart = n;
+        out.push(n);
+        return;
+      }
+      /* 其余一律当步骤 */
+      if (!curOutline) { curOutline = blankNode('outline'); out.push(curOutline); }
+      if (!curPart) { curPart = blankNode('part'); out.push(curPart); }
+      out.push(n);
+    });
+
+    if (!out.length || !curOutline) out.push(blankNode('outline'));
+    /* 至少留一个部分，点「＋ 步骤」才有地方落 */
+    var hasPart = out.some(function (n) { return n.type === 'part'; });
+    if (!hasPart) {
+      var lastOutline = parentIndexOf(out, out.length - 1, 'outline');
+      out.splice(lastOutline + 1, 0, blankNode('part'));
+    }
+    doc.nodes = out;
+    return doc;
   }
 
   /**
@@ -223,7 +284,8 @@
       if (!o.tip || typeof o.tip !== 'object') o.tip = { kind: '', text: '' };
       return o;
     });
-    return d;
+    /* 老工程可能有"步骤直接挂在大纲下面"的写法，这里补齐层级 */
+    return sanitize(d);
   }
 
   /** 取当前选中节点；选中项失效时自动落到第一个 */
@@ -421,6 +483,10 @@
             '<div class="node-label">' + esc(label) + '</div>' +
             '<div class="node-sub">' + esc(sub) + '</div>' +
           '</div>' +
+          (n.type === 'step'
+            ? '<button class="node-sum' + (n.summary ? ' on' : '') + '" data-sum="' + n.id +
+              '" title="' + esc(TT.t(n.summary ? 'node.toStep.tip' : 'node.toSummary.tip')) + '">Σ</button>'
+            : '') +
           '<button class="node-del" data-del="' + n.id + '" title="' + esc(TT.t('node.delete.tip')) + '">×</button>' +
         '</div>'
       );
@@ -551,23 +617,6 @@
     $('#fVersion').value = d.version || '';
     $('#fDate').value = d.date || '';
     renderCover();
-
-    var n = currentNode();
-    var disabled = !n;
-    ['#segType', '#fTipKind', '#fTipText', '#btnMoveUp', '#btnMoveDown', '#btnDuplicate', '#btnDeleteNode']
-      .forEach(function (sel) {
-        var el = $(sel);
-        if (el) el.style.opacity = disabled ? '.45' : '1';
-      });
-    if (!n) return;
-
-    /* 检查器里的类型按钮：小结是步骤的一种，所以按 step+summary 高亮 */
-    var kind = (n.type === 'step' && n.summary) ? 'summary' : n.type;
-    $$('#segType button').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.type === kind);
-    });
-    $('#fTipKind').value = (n.tip && n.tip.kind) || '';
-    $('#fTipText').value = (n.tip && n.tip.text) || '';
   }
 
   function renderCover() {
@@ -716,12 +765,48 @@
     }
   }
 
+  /**
+   * 新增内容块。落点按层级规则算，保证加完还是 大纲 > 部分 > 步骤：
+   *   大纲 → 追加到最末尾
+   *   部分 → 追加到当前大纲的最后（没有大纲就先补一个）
+   *   步骤 → 落在当前部分里；当前选中的是步骤就紧跟它后面
+   */
   function addNode(type) {
     syncEditorToDoc();
+    var nodes = state.doc.nodes;
+    var sel = nodeIndex(state.selected);
     var node = blankNode(type);
-    var idx = nodeIndex(state.selected);
-    if (idx < 0) state.doc.nodes.push(node);
-    else state.doc.nodes.splice(idx + 1, 0, node);
+    var at = nodes.length;
+
+    if (type === 'outline') {
+      at = nodes.length;
+    } else if (type === 'part') {
+      var oi = parentIndexOf(nodes, sel < 0 ? nodes.length - 1 : sel, 'outline');
+      if (oi < 0) {                        /* 一个纲都没有：先垫一个 */
+        var no = blankNode('outline');
+        nodes.push(no);
+        oi = nodes.length - 1;
+      }
+      at = blockRange(nodes, oi)[1];
+    } else {
+      var pi = parentIndexOf(nodes, sel < 0 ? nodes.length - 1 : sel, 'part');
+      if (pi < 0) {                        /* 这一层还没有部分：补一个大纲 + 部分 */
+        var oi2 = parentIndexOf(nodes, sel < 0 ? nodes.length - 1 : sel, 'outline');
+        if (oi2 < 0) { nodes.push(blankNode('outline')); oi2 = nodes.length - 1; }
+        var np = blankNode('part');
+        at = blockRange(nodes, oi2)[1];
+        nodes.splice(at, 0, np);
+        pi = at;
+        at = pi + 1;
+      } else if (nodes[sel] && nodes[sel].type === 'step') {
+        at = sel + 1;                      /* 紧跟在选中的步骤后面 */
+      } else {
+        at = blockRange(nodes, pi)[1];      /* 这个部分的末尾 */
+      }
+    }
+
+    nodes.splice(at, 0, node);
+    sanitize(state.doc);
     state.selected = node.id;
     markDirty();
     expandFor(nodeIndex(node.id));
@@ -756,20 +841,26 @@
   function deleteNode(id) {
     var idx = nodeIndex(id);
     if (idx < 0) return;
-    var n = state.doc.nodes[idx];
+    var nodes = state.doc.nodes;
+    var n = nodes[idx];
     var label = displayTitle(n);
+    var range = blockRange(nodes, idx);       /* 部分 / 大纲连同里面的内容一起删 */
+    var kids = range[1] - range[0] - 1;
     /* 整篇只剩一个大纲 / 一个部分时删不掉：把它清空成空白，结构留着 */
     var lastOne = (n.type === 'outline' || n.type === 'part') && countType(n.type) <= 1;
+    var body;
+    if (lastOne) body = TT.t('dlg.clear.body.' + n.type, { name: esc(label) });
+    else if (kids > 0) body = TT.t('dlg.del.bodyBlock', { name: esc(label), n: kids });
+    else body = TT.t('dlg.del.body', { name: esc(label) });
+
     showModal({
       title: TT.t(lastOne ? 'dlg.clear.title' : 'dlg.del.title'),
-      html: (lastOne
-          ? TT.t('dlg.clear.body.' + n.type, { name: esc(label) })
-          : TT.t('dlg.del.body', { name: esc(label) })) +
-        '<p class="dlg-hint">' + esc(TT.t(lastOne ? 'dlg.clear.enterHint' : 'dlg.enterHint')) + '</p>',
+      html: body + '<p class="dlg-hint">' +
+        esc(TT.t(lastOne ? 'dlg.clear.enterHint' : 'dlg.enterHint')) + '</p>',
       enterSubmit: true,
       buttons: [
         { label: TT.t('dlg.cancel'), value: false },
-        { label: TT.t(lastOne ? 'dlg.clear.btn' : 'insp.del'), value: true, kind: 'dang' }
+        { label: TT.t(lastOne ? 'dlg.clear.btn' : 'dlg.del.btn'), value: true, kind: 'dang' }
       ]
     }).then(function (ok) {
       if (!ok) return;
@@ -784,11 +875,14 @@
         toast(TT.t('toast.clearedBlank'));
         return;
       }
-      state.doc.nodes.splice(idx, 1);
-      if (state.selected === id) {
+      nodes.splice(range[0], range[1] - range[0]);
+      sanitize(state.doc);                     /* 删空了就补回空骨架 */
+      if (!nodeIndex(state.selected)) {
         var next = state.doc.nodes[Math.min(idx, state.doc.nodes.length - 1)];
         state.selected = next ? next.id : null;
       }
+      var keep = currentNode();
+      state.selected = keep ? keep.id : null;
       markDirty();
       loadNodeIntoEditor();
       renderList();
@@ -798,34 +892,72 @@
     });
   }
 
+  /** 同一层里换位置：只跟同深度的兄弟换，块（含子内容）整体搬 */
   function moveNode(id, delta) {
+    var nodes = state.doc.nodes;
     var idx = nodeIndex(id);
-    var to = idx + delta;
-    if (idx < 0 || to < 0 || to >= state.doc.nodes.length) return;
+    if (idx < 0) return;
+    var depth = depthOf(nodes[idx]);
+
+    /* 找同深度的前 / 后一个兄弟 */
+    var to = -1;
+    for (var i = idx + delta; i >= 0 && i < nodes.length; i += delta) {
+      var d = depthOf(nodes[i]);
+      if (d === depth) { to = i; break; }
+      if (d < depth) break;                 /* 出了自己这一层，说明没有兄弟了 */
+    }
+    if (to < 0) return;
+
     syncEditorToDoc();
-    var arr = state.doc.nodes;
-    var tmp = arr[idx];
-    arr[idx] = arr[to];
-    arr[to] = tmp;
+    var a = blockRange(nodes, idx);
+    var b = blockRange(nodes, to);
+    var blockA = nodes.splice(a[0], a[1] - a[0]);
+    var shift = blockA.length;
+    var insertAt = delta > 0 ? b[1] - shift : b[0];
+    nodes.splice(insertAt, 0, ...blockA);
+    sanitize(state.doc);
     markDirty();
     renderList();
+    loadNodeIntoEditor();
     updateBadge();
   }
 
+  /** 复制：连同子内容一起复制，插在原块后面 */
   function duplicateNode(id) {
+    var nodes = state.doc.nodes;
     var idx = nodeIndex(id);
     if (idx < 0) return;
     syncEditorToDoc();
-    var copy = JSON.parse(JSON.stringify(state.doc.nodes[idx]));
-    copy.id = uid();
-    state.doc.nodes.splice(idx + 1, 0, copy);
-    state.selected = copy.id;
+    var range = blockRange(nodes, idx);
+    var copies = nodes.slice(range[0], range[1]).map(function (n) {
+      var c = JSON.parse(JSON.stringify(n));
+      c.id = uid();
+      return c;
+    });
+    nodes.splice(range[1], 0, ...copies);
+    sanitize(state.doc);
+    state.selected = copies[0].id;
     markDirty();
     loadNodeIntoEditor();
     renderList();
     renderInspector();
     updateStatus();
     toast(TT.t('toast.duplicated'));
+  }
+
+  /** 步骤 ↔ 小结：把这一步标记成小结，或者改回来 */
+  function toggleSummary(id) {
+    var idx = nodeIndex(id);
+    if (idx < 0) return;
+    var n = state.doc.nodes[idx];
+    if (n.type !== 'step') return;
+    syncEditorToDoc();
+    n.summary = !n.summary;
+    markDirty();
+    loadNodeIntoEditor();
+    renderList();
+    renderInspector();
+    toast(TT.t(n.summary ? 'toast.markedSummary' : 'toast.markedStep'));
   }
 
   /* ── 脏标记与自动保存 ── */
@@ -1632,6 +1764,8 @@
       if (fold) { e.stopPropagation(); toggleFold(fold.getAttribute('data-fold')); return; }
       var del = e.target.closest('[data-del]');
       if (del) { e.stopPropagation(); deleteNode(del.getAttribute('data-del')); return; }
+      var sum = e.target.closest('[data-sum]');
+      if (sum) { e.stopPropagation(); toggleSummary(sum.getAttribute('data-sum')); return; }
       var item = e.target.closest('.node-item');
       if (item) selectNode(item.dataset.id);
     });
@@ -1666,16 +1800,21 @@
       e.preventDefault();
       var item = e.target.closest('.node-item');
       if (!item) return;
-      var from = nodeIndex(dragId);
-      if (from < 0) return;
-      syncEditorToDoc();
       var nodes = state.doc.nodes;
-      var moved = nodes.splice(from, 1)[0];
-      var insertAt = nodeIndex(item.dataset.id);
-      if (insertAt < 0) insertAt = nodes.length;
-      var r = item.getBoundingClientRect();
-      if (e.clientY >= r.top + r.height / 2) insertAt += 1;
-      nodes.splice(insertAt, 0, moved);
+      var from = nodeIndex(dragId);
+      var target = nodeIndex(item.dataset.id);
+      if (from < 0 || target < 0 || from === target) return;
+      /* 只允许同层之间换位置，这样层级永远不会被拖乱 */
+      if (depthOf(nodes[from]) !== depthOf(nodes[target])) return;
+
+      syncEditorToDoc();
+      var a = blockRange(nodes, from);
+      var block = nodes.splice(a[0], a[1] - a[0]);
+      var tb = blockRange(nodes, nodeIndex(item.dataset.id));
+      var rr = item.getBoundingClientRect();
+      var at = e.clientY >= rr.top + rr.height / 2 ? tb[1] : tb[0];
+      nodes.splice(at, 0, ...block);
+      sanitize(state.doc);
       markDirty();
       renderList();
       updateBadge();
@@ -1811,8 +1950,7 @@
     };
 
     /* ── 检查器：文档信息 ── */
-    $('#fTitle').addEventListener('input', function () {
-      state.doc.title = $('#fTitle').value;
+    $('#fTitle').addEventListener('input', function () {      state.doc.title = $('#fTitle').value;
       $('#docTitleInput').value = $('#fTitle').value;
       markDirty();
       syncWindowTitle();
@@ -1850,42 +1988,28 @@
       markDirty();
     };
 
-    /* ── 检查器：内容块类型（小结 = 步骤 + summary 标记） ── */
-    $$('#segType button').forEach(function (b) {
-      b.onclick = function () {
-        var n = currentNode();
-        if (!n) return;
-        syncEditorToDoc();
-        var t = b.dataset.type;
-        if (t === 'summary') { n.type = 'step'; n.summary = true; }
-        else { n.type = t; n.summary = false; }
-        markDirty();
-        loadNodeIntoEditor();
-        renderList();
-        renderInspector();
-      };
-    });
-
-    $('#fTipKind').onchange = function () {
+    /* ── 内容块操作：只在侧栏和快捷键里，右栏不再放这些控件 ── */
+    document.addEventListener('keydown', function (e) {
       var n = currentNode();
       if (!n) return;
-      if (!n.tip) n.tip = { kind: '', text: '' };
-      n.tip.kind = $('#fTipKind').value;
-      markDirty();
-    };
-    $('#fTipText').addEventListener('input', function () {
-      var n = currentNode();
-      if (!n) return;
-      if (!n.tip) n.tip = { kind: '', text: '' };
-      n.tip.text = $('#fTipText').value;
-      if (!n.tip.kind) { n.tip.kind = 'tip'; $('#fTipKind').value = 'tip'; }
-      markDirty();
+      var t = e.target || {};
+      var typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable;
+      if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        e.preventDefault();
+        moveNode(n.id, e.key === 'ArrowUp' ? -1 : 1);
+        return;
+      }
+      if (typing) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        duplicateNode(n.id);
+        return;
+      }
+      if (e.key === 'Delete' && $('#modalMask').hidden) {
+        e.preventDefault();
+        deleteNode(n.id);
+      }
     });
-
-    $('#btnMoveUp').onclick = function () { if (currentNode()) moveNode(currentNode().id, -1); };
-    $('#btnMoveDown').onclick = function () { if (currentNode()) moveNode(currentNode().id, 1); };
-    $('#btnDuplicate').onclick = function () { if (currentNode()) duplicateNode(currentNode().id); };
-    $('#btnDeleteNode').onclick = function () { if (currentNode()) deleteNode(currentNode().id); };
 
     /* ── 背景图选择器（导出对话框里用） ── */
     $('#bgPicker').onchange = function (e) {

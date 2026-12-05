@@ -425,6 +425,18 @@ html[data-theme="dark"] .node-handle { color: #4a5764; }
 .node-item:hover .node-del { display: grid; }
 .node-del:hover { background: var(--danger-soft); color: var(--danger); }
 
+/* 行内小结开关：只有步骤才有，平时淡着，指上去才实 */
+.node-sum {
+  flex: 0 0 auto; width: 20px; height: 20px;
+  border: 0; background: transparent; color: var(--muted-2);
+  border-radius: 5px; font-size: 12px; line-height: 1;
+  display: none; place-items: center;
+}
+.node-item:hover .node-sum { display: grid; }
+.node-sum:hover { background: var(--warn-soft); color: var(--warn); }
+/* 已经是小结的行，指上去时这个 Σ 是"改回步骤"的入口，用暖色提示 */
+.node-sum.on { color: var(--warn); }
+
 .side-foot {
   padding: 9px 14px;
   border-top: 1px solid var(--line-2);
