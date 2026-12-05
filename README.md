@@ -4,11 +4,9 @@ A lightweight desktop editor for writing **step-by-step tutorials** with screens
 Structure the tutorial as *chapter → part → step*, save it as a project file,
 and export **one self-contained HTML page** that works offline and looks good on any screen.
 
-**[⬇ Download TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)** ·
-13 MB, no installer, Windows 10/11
+[![⬇ Download TutStudio.exe](https://img.shields.io/badge/Download-TutStudio.exe-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
 
-[![Download](https://img.shields.io/badge/download-TutStudio.exe_for_Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
-[![Latest release](https://img.shields.io/github/v/release/copo26/TutStudio?style=for-the-badge)](https://github.com/copo26/TutStudio/releases)
+13 MB, no installer, Windows 10/11
 
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 

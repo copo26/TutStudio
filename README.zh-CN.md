@@ -3,11 +3,9 @@
 一个写**分步图文教程**的桌面编辑器。教程按「大纲 → 部分 → 步骤」组织，
 存成一个项目文件，再导出**一个自包含的 HTML 页面**——离线能打开，发给谁都能看。
 
-**[⬇ 下载 TutStudio.exe](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)** ·
-13 MB，免安装，Windows 10/11
+[![⬇ 下载 TutStudio.exe](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-TutStudio.exe-2ea44f?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
 
-[![下载](https://img.shields.io/badge/download-TutStudio.exe_for_Windows-2ea44f?style=for-the-badge&logo=windows)](https://github.com/copo26/TutStudio/releases/latest/download/TutStudio.exe)
-[![最新版本](https://img.shields.io/github/v/release/copo26/TutStudio?style=for-the-badge)](https://github.com/copo26/TutStudio/releases)
+13 MB，免安装，Windows 10/11
 
 **[English](README.md) | [简体中文](README.zh-CN.md)**
 
